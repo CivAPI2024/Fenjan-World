@@ -280,7 +280,7 @@ body:not(.past-hero) .hact{display:flex}
 </div>
 <div class="quick" id="quick"></div>
 </div>
-<a class="shopnow" href="#coffee" id="shopnow">
+<a class="shopnow" href="#all" id="shopnow">
 <span class="sn-top">The full catalogue</span>
 <b>Shop now</b>
 <span class="sn-foot"><span id="sncount">Loading</span><span class="sn-arrow" aria-hidden="true">&#8594;</span></span>
@@ -330,7 +330,7 @@ body:not(.past-hero) .hact{display:flex}
 <li><a href="#takedown">Trademarks &amp; takedown</a></li>
 <li><a href="#accessibility">Accessibility</a></li>
 </ul>
-<div class="fbot"><span>&copy; 2026 Ceratonia Siliqua Group EOOD, Sofia, Bulgaria.</span><span>Prices are a snapshot; confirm with the store.</span></div>
+<div class="fbot"><span>&copy; 2027 Ceratonia Siliqua Group EOOD, Sofia, Bulgaria.</span><span>Prices are a snapshot; confirm with the store.</span></div>
 </div></footer>
 
 </div><!-- /#site -->
@@ -376,6 +376,8 @@ const SECTIONS=[
  {id:"machines",label:"Machines & brewers",short:"Machines",color:"var(--machines)",art:"machine"},
  {id:"cups",label:"Cups & tools",short:"Cups & tools",color:"var(--cups)",art:"cup"}
 ];
+const ALL={id:"all",short:"All",label:"All products"};
+const VIEWS=[ALL].concat(SECTIONS);
 const TONE={coffee:{f:"var(--coffee)",d:"var(--coffee-d)",t:"#f8f1e4"},tea:{f:"var(--tea)",d:"var(--tea-d)",t:"#f1efe2"},machines:{f:"var(--machines)",d:"var(--machines-d)",t:"#f5efe4"},cups:{f:"var(--cups)",d:"var(--cups-d)",t:"#f8eee2"}};
 
 
@@ -435,7 +437,7 @@ const hash=s=>{let h=0;for(const c of (s||"x"))h=(h*31+c.charCodeAt(0))|0;return
 let ITEMS=[],state={sec:"coffee",q:"",sub:"",brew:"",sort:"sheet"};
 
 /* chrome */
-$("tabs").innerHTML=SECTIONS.map(s=>`<button role="tab" data-id="${s.id}">${s.short}<b data-count="${s.id}"></b></button>`).join("");
+$("tabs").innerHTML=VIEWS.map(s=>`<button role="tab" data-id="${s.id}">${s.short}<b data-count="${s.id}"></b></button>`).join("");
 $("depts").querySelector(".wrap").innerHTML=SECTIONS.map(s=>`<a class="dept" href="#${s.id}" style="--c:${s.color}">
 ${art(s.art)}
 <span class="dlabel">${s.label}</span><b><span data-count="${s.id}">—</span> items</b>
@@ -458,7 +460,7 @@ async function loadCatalogue(){
   rows.forEach(r=>{if(!r["Item Name"])return;const k=SECTION_OF[(r["Category"]||"").toLowerCase()];if(!k){unplaced.add(r["Category"]||"(blank)");return;}const it=toItem(r);it.sec=k;ITEMS.push(it);});
   const brands=new Set(ITEMS.map(i=>i.brand).filter(Boolean)).size;
   $("statline").textContent=ITEMS.length+" products · "+brands+" brands";
-  document.querySelectorAll("[data-count]").forEach(el=>{el.textContent=ITEMS.filter(i=>i.sec===el.dataset.count).length;});
+  document.querySelectorAll("[data-count]").forEach(el=>{el.textContent=el.dataset.count==="all"?ITEMS.length:ITEMS.filter(i=>i.sec===el.dataset.count).length;});
   $("hq").placeholder="Search "+ITEMS.length+" products";
   $("sncount").textContent=ITEMS.length+" products";
   render();
@@ -484,21 +486,38 @@ $("q").oninput=e=>{setQuery(e.target.value);render();};
 $("hq").oninput=e=>{setQuery(e.target.value);render();};
 $("qbtn").onclick=()=>{document.getElementById("list").scrollIntoView({behavior:"smooth",block:"start"});};
 $("q").onkeydown=e=>{if(e.key==="Enter")$("qbtn").click();};
-$("shopnow").onclick=e=>{e.preventDefault();document.getElementById("list").scrollIntoView({behavior:"smooth",block:"start"});};
+$("shopnow").onclick=e=>{e.preventDefault();setSection("all");document.getElementById("list").scrollIntoView({behavior:"smooth",block:"start"});};
+
+/* all view: round-robin the four departments so the mixed grid reads as one catalogue */
+function interleave(list){
+ const ids=SECTIONS.map(s=>s.id),b={};ids.forEach(id=>b[id]=[]);
+ list.forEach(i=>{(b[i.sec]||b[ids[0]]).push(i)});
+ const out=[],n=Math.max.apply(null,ids.map(id=>b[id].length));
+ for(let k=0;k<n;k++){const r=k%ids.length;ids.slice(r).concat(ids.slice(0,r)).forEach(id=>{if(b[id][k])out.push(b[id][k])});}
+ return out;
+}
 
 /* render */
 function render(){
- const sec=SECTIONS.find(s=>s.id===state.sec)||SECTIONS[0];
- const pool=ITEMS.filter(i=>i.sec===sec.id);
+ const isAll=state.sec==="all";
+ const sec=isAll?ALL:(SECTIONS.find(s=>s.id===state.sec)||SECTIONS[0]);
+ const base=isAll?ITEMS:ITEMS.filter(i=>i.sec===sec.id);
+ const pool=(isAll&&state.sort==="sheet")?interleave(base):base;
  buildQuick(pool);
  [...$("tabs").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===sec.id));
  document.querySelectorAll("[data-nav]").forEach(a=>a.setAttribute("aria-current",a.dataset.nav===sec.id));
  document.querySelectorAll("#quick [data-brew]").forEach(b=>b.setAttribute("aria-pressed",state.brew===b.dataset.brew?"true":"false"));
 
- const subs={};pool.forEach(i=>{if(i.sub)subs[i.sub]=(subs[i.sub]||0)+1});
- const subTop=Object.entries(subs).sort((a,b)=>b[1]-a[1]).slice(0,7);
- $("subchips").innerHTML=subTop.map(([s,n])=>`<button class="chip" data-sub="${esc(s)}" aria-pressed="${state.sub===s}">${esc(s)} <b>${n}</b></button>`).join("")
-  +(state.brew?`<button class="chip" data-clearb="1" aria-pressed="true">${esc(state.brew)} ✕</button>`:"");
+ const clearBrew=state.brew?`<button class="chip" data-clearb="1" aria-pressed="true">${esc(state.brew)} ✕</button>`:"";
+ const fscroll=$("subchips").parentElement;
+ if(isAll){
+  $("subchips").innerHTML="";fscroll.style.display="none";$("count").style.marginLeft="auto";
+ }else{
+  fscroll.style.display="";$("count").style.marginLeft="";
+  const subs={};pool.forEach(i=>{if(i.sub)subs[i.sub]=(subs[i.sub]||0)+1});
+  const subTop=Object.entries(subs).sort((a,b)=>b[1]-a[1]).slice(0,7);
+  $("subchips").innerHTML=subTop.map(([s,n])=>`<button class="chip" data-sub="${esc(s)}" aria-pressed="${state.sub===s}">${esc(s)} <b>${n}</b></button>`).join("")+clearBrew;
+ }
 
  let rows=pool.filter(i=>{
   if(state.sub&&i.sub!==state.sub)return false;
@@ -511,7 +530,7 @@ function render(){
   price:(a,b)=>(b.known-a.known)||a.name.localeCompare(b.name)};
  if(by[state.sort])rows=rows.slice().sort(by[state.sort]);
 
- $("count").textContent=rows.length+" of "+pool.length;
+ $("count").textContent=rows.length+" of "+(isAll?ITEMS.length:pool.length);
  $("list").innerHTML=rows.map(i=>{
   const out=/out of stock/i.test(i.stock),logo=LOGOS[i.brand];
   const mark=logo?`<img src="${logo.icon}" alt="${esc(i.brand)}" width="48" height="48" loading="lazy" decoding="async">`
@@ -528,7 +547,7 @@ ${link}
 ${i.url?`<a class="cta" href="${esc(i.url)}" target="_blank" rel="noopener">View<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>`
         :`<span class="cta cta--off">Details<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span>`}</div>
 </div></article>`;
- }).join("")||`<div class="empty"><p>Nothing matches in ${esc(sec.short)}.</p><button class="btn" id="clearall" type="button">Clear filters</button></div>`;
+ }).join("")||`<div class="empty"><p>Nothing matches in ${esc(isAll?"the catalogue":sec.short)}.</p><button class="btn" id="clearall" type="button">Clear filters</button></div>`;
  const ca=$("clearall");if(ca)ca.onclick=()=>{state.sub="";state.brew="";setQuery("");render();};
 }
 
@@ -537,32 +556,77 @@ $("tabs").onclick=e=>{const b=e.target.closest("button[data-id]");if(b)setSectio
 $("subchips").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.clearb){state.brew="";}else if(b.dataset.sub){state.sub=state.sub===b.dataset.sub?"":b.dataset.sub;}render();};
 $("sort").onchange=e=>{state.sort=e.target.value;render();};
 
-const CO="Ceratonia Siliqua Group EOOD",ADDR="zh.k. Lyulin, Block 513, Entrance B, Floor 6, Apt. 23, Sofia, Bulgaria",MAIL="[contact email to be added]";
+const CO="Ceratonia Siliqua Group EOOD",ADDR="zh.k. Lyulin 5, Block 513, Entrance B, Floor 6, Apt. 23, 1359 Sofia, Bulgaria",MAIL="civapi2024@gmail.com";
 const SIGNUP_URL=""; // paste your form link here (https://...)
 const L={
-signup:["Join Fenjan World",[["","Get new finds in coffee, tea and tableware."],["What we ask","Email (required). Social media handle and phone number (optional). You choose whether we may contact you with news and offers. You must be 16 or over."],["",SIGNUP_URL?`<a class="cta" href="${SIGNUP_URL}" target="_blank" rel="noopener">Open the sign-up form</a>`:"<strong>Sign-up opens soon.</strong>"],["","Read our <a href='#privacy'>privacy policy</a>. You can unsubscribe at any time."]]],
-about:["About us",[["","Fenjan World is a coffee and tea discovery guide, part of "+CO+", a single-member limited liability company in Bulgaria. We help visitors find products and follow links to the sellers. We do not sell, stock or ship goods."]]],
-contact:["Legal notice and contact",[["Operator",CO+" (EOOD, single-member limited liability company)"],["Registered address",ADDR],["Company number (UIC/EIK)","[to be added]"],["VAT number","[to be added, or state that the company is not VAT registered]"],["Managing director","[to be added]"],["Email",MAIL]]],
-disclaimer:["Disclaimer",[["General information","Content is provided for general information only. It is not professional, health or purchasing advice."],["Prices and availability","Listings are collected at various times and do not update automatically. Prices, currencies, stock, shipping, taxes and product details may be wrong or out of date. The seller’s own page prevails."],["Third parties","We are not the seller. Unless we state otherwise, listed stores and brands are not our partners and have not endorsed this site. Your purchase contract, delivery, returns and warranty are with the seller. We are not responsible for third-party websites."],["Liability","To the extent permitted by law, we accept no liability for loss arising from reliance on this site. Nothing limits liability that cannot legally be limited, or your statutory consumer rights."]]],
-privacy:["Privacy policy",[["Controller",CO+", "+ADDR+". Privacy contact: "+MAIL],["What we process","The site has no accounts or payments. If you sign up through our linked form, we process your email address and, if you give them, your social media handle and phone number, to send the news you asked for (consent, Art. 6(1)(a) GDPR, which you may withdraw at any time). The form provider processes this data for us. We do not sell it. Also, and we run no analytics or advertising trackers. The hosting provider may process technical data such as IP address, browser type and access time to deliver and secure the site. If you contact us, we process your contact details and message."],["Why and legal basis","To operate and secure the site and to answer you (legitimate interests, Art. 6(1)(f) GDPR), and to meet legal duties (Art. 6(1)(c))."],["Third parties","Fonts load from Google Fonts, so your browser sends Google your IP address. Store links take you to sites with their own privacy policies. Providers may process data outside the European Economic Area, subject to the safeguards the GDPR requires."],["Retention","Messages are kept only as long as needed to handle them and meet legal duties."],["Your rights","You may request access, correction, erasure, restriction or portability, and object to processing. You may complain to the Commission for Personal Data Protection, 2 Prof. Tsvetan Lazarov Blvd., 1592 Sofia, www.cpdp.bg, or to your local authority."]]],
-cookies:["Cookie policy",[["","We do not set our own cookies or use analytics or advertising cookies. The hosting provider may use technically necessary storage. If we add optional cookies, we will ask for your consent first and update this page."]]],
-terms:["Terms and conditions",[["Use of the site","By using the site you accept these terms. Use it lawfully. Do not disrupt it, attempt unauthorised access or copy it in bulk."],["No sales","We do not conclude sales through this site. Each seller’s terms apply to purchases from that seller."],["Intellectual property","The site’s design and original text belong to "+CO+" or its licensors. Third-party names and marks belong to their owners."],["Changes","We may update listings, the site and these terms. The date below shows the latest version."],["Law and disputes","Bulgarian law applies, without removing mandatory consumer protections of your country of residence. Consumers may contact the Commission for Consumer Protection, 4A Slaveykov Square, 1000 Sofia, kzp.bg."]]],
-disclosure:["Advertising and affiliate disclosure",[["","We currently receive no payment or commission for any listing. If this changes, paid placements and affiliate links will be clearly labelled."]]],
-takedown:["Trademarks and takedown",[["","Product and brand names are used only to identify the products listed. To correct or remove a listing, or report an infringement, email "+MAIL+" with the listing name, your relationship to the rights and what you want changed."]]],
-accessibility:["Accessibility statement",[["","We aim to make the site readable, keyboard usable and responsive. It has not been formally audited. Tell us about any barrier at "+MAIL+"."]]]};
+signup:["Join Fenjan World",[
+["","Get new finds in coffee, tea and tableware."],
+["What we ask","Email (required). Social media handle and phone number (optional). You choose whether we may contact you with news and offers. You must be 16 or over."],
+["",SIGNUP_URL?`<a class="cta" href="${SIGNUP_URL}" target="_blank" rel="noopener">Open the sign-up form</a>`:"<strong>Sign-up opens soon.</strong>"],
+["","Read our <a href='#privacy'>privacy policy</a>. You can unsubscribe at any time."]]],
+about:["About us",[
+["","Fenjan World is a coffee and tea discovery guide, part of "+CO+", a single-member limited liability company in Bulgaria. We help visitors find products and follow links to the sellers. We do not sell, stock or ship goods."]]],
+contact:["Legal notice and contact",[
+["Operator",CO+" (EOOD, single-member limited liability company)"],
+["Registered address",ADDR],
+["Company number (UIC/EIK)","204337419"],
+["VAT number","Not VAT registered."],
+["Email",MAIL],
+["Website","fenjan.world"],
+["What this site is","Fenjan World is a catalogue of coffee, tea and tableware. We do not sell, stock, ship or take payment for anything listed. Every purchase is made on the seller's own site, under that seller's terms."]]],
+disclaimer:["Disclaimer",[
+["General information","Content is provided for general information only. It is not professional, health or purchasing advice."],
+["Prices and availability","Listings are collected at various times and do not update automatically. Prices, currencies, stock, shipping, taxes and product details may be wrong or out of date. The seller's own page prevails."],
+["Third parties","We are not the seller. Unless we state otherwise, listed stores and brands are not our partners and have not endorsed this site. Your purchase contract, delivery, returns and warranty are with the seller. We are not responsible for third-party websites."],
+["Liability","To the extent permitted by law, we accept no liability for loss arising from reliance on this site. Nothing limits liability that cannot legally be limited, or your statutory consumer rights."]]],
+privacy:["Privacy policy",[
+["Who we are","Fenjan World is run by "+CO+", a single-member limited liability company registered in Bulgaria, company number 204337419, registered address "+ADDR+". We are the controller of the personal data described on this page. For any privacy question, email "+MAIL+"."],
+["What this site is","A catalogue. The site is a set of static pages hosted on GitHub Pages, and it loads its product list from a published Google Sheet. There are no accounts, no sign-up form is live yet, no checkout and no payment. We hold no customer records."],
+["What is processed when you visit","Serving the page: GitHub Pages, our host, receives your IP address, browser type and the page you asked for, and keeps technical logs to deliver and secure the site. Loading the catalogue: your browser fetches the product list from Google Sheets, so Google receives your IP address and details of that request. Fonts: the page loads its typefaces from Google Fonts, so Google receives your IP address. Search, filters and sorting: these run inside your browser, and what you type in the search box is not sent to us or stored."],
+["If you email us","We receive your email address, your name if you sign it, and whatever you write. We use it to answer you, and keep it only as long as that takes and as long as a legal duty requires."],
+["Sign-up","No sign-up form is live yet. If we add one, this page will name the form provider before it opens, and we will ask for your consent before sending you anything."],
+["Our lawful bases","Running and securing the site: our legitimate interest in publishing a working catalogue (Art. 6(1)(f) GDPR). Answering your email: our legitimate interest in replying, or steps you asked for before a contract (Art. 6(1)(b) and (f)). Keeping records the law requires: legal obligation (Art. 6(1)(c)). Any future newsletter: your consent (Art. 6(1)(a)), which you can withdraw at any time."],
+["Who else is involved","GitHub hosts the site. Google provides the fonts and holds the published sheet that feeds the catalogue. Both act under their own terms and privacy policies. When you click through to a seller you leave our site, and that seller's privacy policy applies to what happens there. We do not sell personal data and we do not share it for anyone else's marketing."],
+["Transfers outside the EEA","GitHub and Google are based in the United States and process data worldwide. Those transfers rely on the safeguards those providers have put in place under Chapter V GDPR, such as the European Commission's standard contractual clauses. We carry out no transfer of our own beyond those providers."],
+["How long","We keep no visitor data ourselves. Host logs are kept by GitHub under its own retention. Emails to us are kept while your question is open, then for as long as a legal duty requires, and no longer."],
+["Your rights","You can ask for a copy of your data (access), have it corrected, have it erased, have its use restricted, receive it in a portable format, and object to processing based on legitimate interests. Where we rely on consent you can withdraw it at any time, without affecting what was done before. Write to "+MAIL+" and we will answer within one month, or tell you within that month if a complex request needs up to two more."],
+["Complaining","You can complain to the Bulgarian supervisory authority: Commission for Personal Data Protection (CPDP), 2 Prof. Tsvetan Lazarov Blvd., 1592 Sofia, kzld@cpdp.bg, +359 2 915 35 19, cpdp.bg. You may also complain to the authority where you live."],
+["No automated decisions","We do not profile you, and no automated decision-making is used on this site."],
+["Children","The site is not aimed at children under 16, and we do not knowingly process their data."],
+["Changes","If this notice changes, the date at the bottom of the page changes with it."]]],
+cookies:["Cookie policy",[
+["What we set","Nothing. This site sets no cookies of its own and runs no analytics, advertising or tracking."],
+["What your browser stores","Nothing from us. The site keeps nothing in your browser's local storage, and search terms and filters are forgotten when you close the page."],
+["Third-party requests","Two requests leave your browser for Google when a page loads: the fonts, and the published sheet that holds the product list. Google may log those requests and may use its own cookies for them, under Google's policies. We cannot read them and do not use them."],
+["Your control","You can block or clear cookies and site data in your browser settings. The catalogue still works without them."],
+["More","How we handle personal data is set out in our <a href='#privacy'>privacy policy</a>."]]],
+terms:["Terms and conditions",[
+["Use of the site","By using the site you accept these terms. Use it lawfully. Do not disrupt it, attempt unauthorised access or copy it in bulk."],
+["No sales","We do not conclude sales through this site. Each seller's terms apply to purchases from that seller."],
+["Intellectual property","The site's design and original text belong to "+CO+" or its licensors. Third-party names and marks belong to their owners."],
+["Who you are dealing with","Fenjan World is operated by "+CO+", company number 204337419, "+ADDR+". You can reach us at "+MAIL+"."],
+["Changes","We may update listings, the site and these terms. The date below shows the latest version."],
+["Law and disputes","Bulgarian law applies, without removing mandatory consumer protections of your country of residence. Consumers may contact the Commission for Consumer Protection, 4A Slaveykov Square, 1000 Sofia, kzp.bg."]]],
+disclosure:["Advertising and affiliate disclosure",[
+["","We currently receive no payment or commission for any listing. If this changes, paid placements and affiliate links will be clearly labelled."],
+["Links","Product links go straight to the seller's own page. We add no tracking of our own to them and earn nothing when you buy."]]],
+takedown:["Trademarks and takedown",[
+["","Product and brand names are used only to identify the products listed. To correct or remove a listing, or to report an infringement, email "+MAIL+" with the listing name, your relationship to the rights and what you want changed. We look at every request and will correct or remove a listing where that is the right thing to do."]]],
+accessibility:["Accessibility statement",[
+["","We aim to make the site readable, keyboard usable and responsive: it works without a mouse, text follows your browser's own size settings, and colour is never the only thing that carries meaning. It has not been formally audited against WCAG. Tell us about any barrier at "+MAIL+" and we will try to fix it, or give you the information another way."]]]};
 
 function legal(){
 const k=location.hash.slice(1),pg=Object.hasOwn(L,k)?L[k]:null;
 $("site").hidden=!!pg;
 const el=$("legal");el.hidden=!pg;
 const body=pg?pg[1].map(function(r){return (r[0]?"<h2>"+r[0]+"</h2>":"")+"<p>"+r[1]+"</p>";}).join(""):"";
-el.innerHTML=pg?("<p><a class=\"back\" href=\"#coffee\">\u2190 Back to the catalogue</a></p><h1>"+pg[0]+"</h1>"+body+"<p>Last updated: 31 December 2026</p>"):"";
+el.innerHTML=pg?("<p><a class=\"back\" href=\"#coffee\">\u2190 Back to the catalogue</a></p><h1>"+pg[0]+"</h1>"+body+"<p>Last updated: 2 January 2027</p>"):"";
 if(pg)scrollTo(0,0);
 }
 
 function route(){
  const k=location.hash.slice(1);
- if(SECTIONS.some(s=>s.id===k)&&state.sec!==k){state.sec=k;state.sub="";state.brew="";}
+ if((SECTIONS.some(s=>s.id===k)||k==="all")&&state.sec!==k){state.sec=k;state.sub="";state.brew="";}
  legal();
  if(ITEMS.length)render();
 }
