@@ -637,10 +637,10 @@ privacy:["Privacy policy",[
 ["What this site is","A catalogue. The site is a set of static pages hosted on GitHub Pages, and it loads its product list from a published Google Sheet. There are no accounts, no checkout and no payment. We hold no customer records; apart from emails you send us, the only personal data we hold is what you type into the sign-up form, described below."],
 ["What is processed when you visit","Serving the page: GitHub Pages, our host, receives your IP address, browser type and the page you asked for, and keeps technical logs to deliver and secure the site. Loading the catalogue: your browser fetches the product list from Google Sheets, so Google receives your IP address and details of that request. Fonts: the page loads its typefaces from Google Fonts, so Google receives your IP address. Search, filters and sorting: these run inside your browser, and what you type in the search box is not sent to us or stored."],
 ["If you email us","We receive your email address, your name if you sign it, and whatever you write. We use it to answer you, and keep it only as long as that takes and as long as a legal duty requires."],
-["Sign-up","If you join the list, the form does not send anything to us by itself. It opens your own email app with your name, your email address, the sections you picked and the time already written out, and nothing reaches us until you press send. What arrives is an ordinary email in our mailbox. We use it for one thing: to send you the updates you asked for. Our basis is your consent (Art. 6(1)(a) GDPR), given by ticking the box, and you can withdraw it at any time. We keep your entry while you are on the list. When you unsubscribe or ask us to delete it, we remove it and keep only a note that you opted out, so that we do not email you again."],
+["Sign-up","If you join the list, the form posts what you type straight to our form service, Formspree, Inc., which passes it to us and keeps a copy for us. The entry carries your name if you give one, your email address, the sections you picked, the wording of the consent you ticked and the time you agreed. We use it for one thing: to send you the updates you asked for. Our basis is your consent (Art. 6(1)(a) GDPR), given by ticking the box, and you can withdraw it at any time. Formspree stores each entry in our account for 30 days, after which it is no longer available there. The copy that reaches our inbox at "+MAIL+" is kept while you are on the list. When you unsubscribe or ask us to delete it, we remove it and keep only a note that you opted out, so that we do not email you again."],
 ["Our lawful bases","Running and securing the site: our legitimate interest in publishing a working catalogue (Art. 6(1)(f) GDPR). Answering your email: our legitimate interest in replying, or steps you asked for before a contract (Art. 6(1)(b) and (f)). Keeping records the law requires: legal obligation (Art. 6(1)(c)). Sending the updates you signed up for: your consent (Art. 6(1)(a)), which you can withdraw at any time."],
-["Who else is involved","GitHub hosts the site. Google provides the fonts and holds the published sheet that feeds the catalogue. Both act under their own terms and privacy policies. When you click through to a seller you leave our site, and that seller's privacy policy applies to what happens there. Sign-up entries reach us as email, so Google holds them as our email provider, in the same way as any other message you send us; there is no separate form provider. We do not sell personal data and we do not share it for anyone else's marketing."],
-["Transfers outside the EEA","GitHub and Google are based in the United States and process data worldwide. Those transfers rely on the safeguards those providers have put in place under Chapter V GDPR, such as the European Commission's standard contractual clauses. Sign-up entries arrive as email in our Google mailbox, so the same Google safeguards cover them as the rest of our email."],
+["Who else is involved","GitHub hosts the site. Google provides the fonts and holds the published sheet that feeds the catalogue. Formspree, Inc., a company in the United States, runs the form service: it receives what you submit, stores it for us for 30 days and emails it to us. Each of them acts under its own terms and privacy policy. When you click through to a seller you leave our site, and that seller's privacy policy applies to what happens there. We do not sell personal data and we do not share it for anyone else's marketing."],
+["Transfers outside the EEA","GitHub, Google and Formspree are based in the United States and process data worldwide. Those transfers rely on the safeguards those providers have put in place under Chapter V GDPR, such as the European Commission's standard contractual clauses; Formspree states that it relies on the standard contractual clauses as a data processor for the entries it handles on our behalf."],
 ["How long","We keep no data about your browsing. Host logs are kept by GitHub under its own retention. Emails to us are kept while your question is open, then for as long as a legal duty requires, and no longer. Sign-up entries are kept while you are on the list, and removed when you unsubscribe or ask us to."],
 ["Your rights","You can ask for a copy of your data (access), have it corrected, have it erased, have its use restricted, receive it in a portable format, and object to processing based on legitimate interests. Where we rely on consent you can withdraw it at any time, without affecting what was done before. Write to "+MAIL+" and we will answer within one month, or tell you within that month if a complex request needs up to two more."],
 ["Complaining","You can complain to the Bulgarian supervisory authority: Commission for Personal Data Protection (CPDP), 2 Prof. Tsvetan Lazarov Blvd., 1592 Sofia, kzld@cpdp.bg, +359 2 915 35 19, cpdp.bg. You may also complain to the authority where you live."],
@@ -668,11 +668,12 @@ takedown:["Trademarks and takedown",[
 accessibility:["Accessibility statement",[
 ["","We aim to make the site readable, keyboard usable and responsive: it works without a mouse, text follows your browser's own size settings, and colour is never the only thing that carries meaning. It has not been formally audited against WCAG. Tell us about any barrier at "+MAIL+" and we will try to fix it, or give you the information another way."]]]};
 
-/* ---- sign-up (v16) ----------------------------------------------------
-   The form composes the entry into a ready email and opens the visitor's mail
-   app. Nothing leaves the page: the entry reaches us only when they press send. */
+/* ---- sign-up (v17) ----------------------------------------------------
+   The form posts the entry straight to Formspree, our form provider, which
+   emails it to us. A visitor sees a true success only when the entry was
+   accepted, and a true failure when it was not. */
 const SIGNUP={
- to:MAIL,
+ endpoint:"https://formspree.io/f/mjyrzndw",
  subject:"Fenjan World sign-up",
  consent:"Yes, email me new finds from Fenjan World. I understand I can unsubscribe at any time.",
  wording:"1 January 2027",
@@ -709,12 +710,13 @@ function signupPage(){
  <input id="su-consent" name="consent" type="checkbox" required>
  <label for="su-consent">${SIGNUP.consent}</label>
  </div>
+ <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
  <div class="su-row">
  <button class="btn btn--solid btn--lg" type="submit" id="su-send">Send my sign-up</button>
  <span class="su-note">You must be 16 or over.</span>
  </div>
  <p class="su-status" id="su-status" role="status" aria-live="polite"></p>
- <p class="su-fine">Nothing is sent from this page. Your own email app opens with the entry written out, and it reaches us only when you press send. It arrives in our inbox at <a href="mailto:${MAIL}">${MAIL}</a> and is kept by Google, our email provider, like any other message. Our <a href="#privacy">privacy policy</a> explains the rest. You can withdraw at any time: every email carries a one-click unsubscribe.</p>
+ <p class="su-fine">Your entry goes straight to Formspree, the form service we use, and from there to our inbox at <a href="mailto:${MAIL}">${MAIL}</a>. Formspree keeps it for us for 30 days. Our <a href="#privacy">privacy policy</a> explains the rest. You can withdraw at any time: every email carries a one-click unsubscribe.</p>
  </form>
  </div>`;
 }
@@ -725,8 +727,9 @@ function bindSignup(){
  chips.forEach(c=>c.addEventListener("click",()=>{c.setAttribute("aria-pressed",c.getAttribute("aria-pressed")==="true"?"false":"true");}));
  const st=document.getElementById("su-status");
  const say=(m)=>{st.textContent=m;if(m)st.dataset.kind="err";else delete st.dataset.kind;};
+ const card=document.getElementById("sucard");
 
- f.addEventListener("submit",e=>{
+ f.addEventListener("submit",async e=>{
   e.preventDefault();
   const name=f.elements.name.value.trim(), email=f.elements.email.value.trim();
   const topics=chips.filter(c=>c.getAttribute("aria-pressed")==="true").map(c=>c.dataset.topic);
@@ -745,20 +748,39 @@ function bindSignup(){
    "Consent wording: "+SIGNUP.wording
   ];
   const subject=SIGNUP.subject+" - "+(name?name+" ("+email+")":email);
-  const href="mailto:"+SIGNUP.to+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(lines.join("\r\n"));
-
-  const a=document.createElement("a");
-  a.href=href;a.style.display="none";document.body.appendChild(a);a.click();document.body.removeChild(a);
-
-  const card=document.getElementById("sucard");
-  card.className="su-card su-ok";
-  card.innerHTML=`<span class="micro">One more step</span>
-  <h2>Send the email.</h2>
-  <p>Your email app should have opened with your sign-up already written out. Press send in it to finish. Nothing has reached us yet.</p>
-  <p>If no email app opened, write to <a href="${href}">${SIGNUP.mail}</a> and we will add you by hand.</p>
-  <a class="btn" href="#all">Back to the catalogue</a>`;
-  card.querySelector("h2").setAttribute("tabindex","-1");
-  card.querySelector("h2").focus();
+  const payload={
+   name:(name||"(not given)"),
+   email:email,
+   topics:(topics.length?topics.join(", "):"(none picked)"),
+   consent:SIGNUP.consent,
+   agreed:when+(tz?" ("+tz+")":""),
+   entry:lines.join("\n"),
+   _subject:subject
+  };
+  const btn=document.getElementById("su-send");
+  const label=btn?btn.textContent:"";
+  if(btn){btn.disabled=true;btn.textContent="Sending\u2026";}
+  let ok=false;
+  try{
+   const r=await fetch(SIGNUP.endpoint,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(payload)});
+   const data=await r.json().catch(()=>({}));
+   ok=!!r.ok&&(data.ok===true||data.success===true);
+  }catch(err){ok=false;}
+  if(btn){btn.disabled=false;btn.textContent=label;}
+  if(ok){
+   card.className="su-card su-ok";
+   card.innerHTML=`<span class="micro">You are on the list</span>
+   <h2>Thank you - that came through.</h2>
+   <p>Your sign-up reached us. You will hear from us when there is something worth opening, and every email carries a one-click unsubscribe.</p>
+   <a class="btn" href="#all">Back to the catalogue</a>`;
+   card.querySelector("h2").setAttribute("tabindex","-1");
+   card.querySelector("h2").focus();
+  }else{
+   say("That did not go through, so nothing has reached us. Please try again in a moment.");
+   const href="mailto:"+SIGNUP.mail+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(lines.join("\r\n"));
+   const help=document.getElementById("su-status");
+   if(help)help.innerHTML="That did not go through, so nothing has reached us. Please try again in a moment, or write to <a href=\""+href+"\">"+SIGNUP.mail+"</a> and we will add you by hand.";
+  }
  });
 }
 
