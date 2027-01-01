@@ -234,6 +234,52 @@ body:not(.past-hero) .hact{display:flex}
 .dept .art .f{fill:#f6efe2}.dept .art .d{fill:#00000033}.dept .art .h{fill:#00000026}.dept .art .a{fill:#f6efe2}.dept .art .g{display:none}
 .dept .art .a{fill:#fff}
 
+
+/* ---- sign-up (v13) ---- */
+.su{border-top:1px solid var(--line);background:linear-gradient(180deg,#00000000,#00000005)}
+.su .wrap{display:flex;align-items:center;justify-content:space-between;gap:22px;padding-top:24px;padding-bottom:24px;flex-wrap:wrap}
+.su-txt{display:flex;align-items:center;gap:14px;min-width:0}
+.su-txt svg{width:22px;height:22px;flex:none;stroke:var(--accent);fill:none;stroke-width:1.6}
+.su-txt b{display:block;font:500 1rem/1.25 var(--tight);letter-spacing:-.012em}
+.su-txt span{display:block;font-size:.79rem;color:var(--mute);margin-top:3px;line-height:1.4}
+.su-act{display:flex;align-items:center;gap:14px;flex:none}
+.su-note{font-size:.72rem;color:var(--mute)}
+@media (max-width:700px){.su .wrap{flex-direction:column;align-items:flex-start;gap:12px}.su-act{width:100%;flex-direction:column;align-items:stretch;gap:8px}.su-act .btn{width:100%}.su-act .su-note{order:-1}}
+
+#legal.su-page{max-width:860px}
+.su-head .micro{color:var(--accent)}
+.su-head h1{font:600 clamp(2rem,5vw,2.9rem)/1.02 var(--serif);letter-spacing:-.022em;margin:10px 0 0;max-width:18ch}
+.su-lead{margin:14px 0 0;max-width:56ch;font-size:.98rem;color:var(--ink2)}
+.su-what{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.su-what li{border:1px solid var(--line);border-radius:2px;padding:7px 11px;font:500 11.5px/1 var(--sans);color:var(--ink2);display:inline-flex;align-items:center;gap:7px}
+.su-what li i{width:7px;height:7px;border-radius:50%;background:var(--f,var(--accent));display:block}
+.su-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px 26px 22px;margin:24px 0 0;box-shadow:0 10px 30px #00000008}
+.field{margin:0 0 18px}
+.field>label,.su-legend{display:block;font:600 10.5px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--mute);margin-bottom:9px}
+.field>label .opt{text-transform:none;letter-spacing:0;font-weight:400;color:var(--mute)}
+.field input[type=text],.field input[type=email]{width:100%;box-sizing:border-box;border:1px solid var(--rule);background:#00000000;color:var(--ink);font:400 15px/1.4 var(--sans);padding:12px 13px;border-radius:2px;outline:0}
+.field input[type=text]:focus-visible,.field input[type=email]:focus-visible{border-color:var(--accent);box-shadow:0 0 0 3px #a2481f26}
+.field input::placeholder{color:var(--mute);opacity:.75}
+.su-chips{display:flex;flex-wrap:wrap;gap:7px}
+.su-consent{display:flex;gap:11px;align-items:flex-start;margin:22px 0 0;padding-top:18px;border-top:1px solid var(--line)}
+.su-consent input{margin:3px 0 0;width:17px;height:17px;flex:none;accent-color:var(--accent)}
+.su-consent label{font-size:.86rem;line-height:1.5;color:var(--ink2);cursor:pointer}
+.su-fine{font-size:.75rem;color:var(--mute);line-height:1.6;margin:20px 0 0;padding-top:15px;border-top:1px solid var(--line);max-width:60ch}
+.su-fine a{text-decoration:underline;text-underline-offset:2px}
+.su-row{display:flex;align-items:center;gap:16px;margin-top:20px;flex-wrap:wrap}
+.btn--lg{padding:15px 26px;font-size:12px}
+.btn[disabled]{opacity:.6;cursor:default}
+.su-status{margin:14px 0 0;font-size:.86rem;line-height:1.5;color:var(--ink2)}
+.su-status[data-kind=err]{color:var(--accent-d);border-left:2px solid var(--accent);padding-left:10px}
+.su-status:empty{display:none}
+.su-ok .micro{color:var(--accent)}
+.su-ok h2{font:600 1.7rem/1.1 var(--serif);letter-spacing:-.02em;margin:12px 0 10px}
+.su-ok h2:focus{outline:none}
+.su-ok p{margin:0 0 18px;color:var(--ink2);font-size:.94rem;max-width:52ch}
+@media (max-width:640px){.su-card{padding:20px 16px 18px}#legal.su-page{padding:18px 16px 48px}.su-row{flex-direction:column;align-items:stretch;gap:10px}.su-row .btn{width:100%}}
+/* keep the sign-up entry point on phones, where the header nav collapses */
+@media (max-width:760px){.hdr .hact .btn--solid{display:inline-flex;padding:10px 12px;font-size:10px;letter-spacing:.07em}}
+
 </style>
 </head>
 <body>
@@ -310,6 +356,12 @@ body:not(.past-hero) .hact{display:flex}
 <div class="gridwrap"><div class="wrap">
 <div id="list" aria-live="polite"></div>
 </div></div>
+
+<section class="su"><div class="wrap">
+<div class="su-txt"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M4 7.5l8 5.5 8-5.5"/></svg>
+<div><b>New finds, by email</b><span>One note when there is something worth opening. Pick the sections you care about and that is all you get.</span></div></div>
+<div class="su-act"><span class="su-note">One click to unsubscribe.</span><a class="btn btn--solid" href="#signup">Join the list</a></div>
+</div></section>
 
 <section class="trust"><div class="wrap">
 <div><svg viewBox="0 0 24 24"><path d="M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7z"/></svg><div><b>We are not the seller</b><span>You buy from the store.</span></div></div>
@@ -581,14 +633,14 @@ disclaimer:["Disclaimer",[
 ["Liability","To the extent permitted by law, we accept no liability for loss arising from reliance on this site. Nothing limits liability that cannot legally be limited, or your statutory consumer rights."]]],
 privacy:["Privacy policy",[
 ["Who we are","Fenjan World is run by "+CO+", a single-member limited liability company registered in Bulgaria, company number 204337419, registered address "+ADDR+". We are the controller of the personal data described on this page. For any privacy question, email "+MAIL+"."],
-["What this site is","A catalogue. The site is a set of static pages hosted on GitHub Pages, and it loads its product list from a published Google Sheet. There are no accounts, no sign-up form is live yet, no checkout and no payment. We hold no customer records."],
+["What this site is","A catalogue. The site is a set of static pages hosted on GitHub Pages, and it loads its product list from a published Google Sheet. There are no accounts, no checkout and no payment. We hold no customer records; apart from emails you send us, the only personal data we hold is what you type into the sign-up form, described below."],
 ["What is processed when you visit","Serving the page: GitHub Pages, our host, receives your IP address, browser type and the page you asked for, and keeps technical logs to deliver and secure the site. Loading the catalogue: your browser fetches the product list from Google Sheets, so Google receives your IP address and details of that request. Fonts: the page loads its typefaces from Google Fonts, so Google receives your IP address. Search, filters and sorting: these run inside your browser, and what you type in the search box is not sent to us or stored."],
 ["If you email us","We receive your email address, your name if you sign it, and whatever you write. We use it to answer you, and keep it only as long as that takes and as long as a legal duty requires."],
-["Sign-up","No sign-up form is live yet. If we add one, this page will name the form provider before it opens, and we will ask for your consent before sending you anything."],
-["Our lawful bases","Running and securing the site: our legitimate interest in publishing a working catalogue (Art. 6(1)(f) GDPR). Answering your email: our legitimate interest in replying, or steps you asked for before a contract (Art. 6(1)(b) and (f)). Keeping records the law requires: legal obligation (Art. 6(1)(c)). Any future newsletter: your consent (Art. 6(1)(a)), which you can withdraw at any time."],
-["Who else is involved","GitHub hosts the site. Google provides the fonts and holds the published sheet that feeds the catalogue. Both act under their own terms and privacy policies. When you click through to a seller you leave our site, and that seller's privacy policy applies to what happens there. We do not sell personal data and we do not share it for anyone else's marketing."],
-["Transfers outside the EEA","GitHub and Google are based in the United States and process data worldwide. Those transfers rely on the safeguards those providers have put in place under Chapter V GDPR, such as the European Commission's standard contractual clauses. We carry out no transfer of our own beyond those providers."],
-["How long","We keep no visitor data ourselves. Host logs are kept by GitHub under its own retention. Emails to us are kept while your question is open, then for as long as a legal duty requires, and no longer."],
+["Sign-up","If you join the list we collect the email address you type, your name if you choose to give it, and which of the four sections you picked. We use them for one thing: to send you the updates you asked for. Our basis is your consent (Art. 6(1)(a) GDPR), given by ticking the box on the form, and you can withdraw it at any time. The form is a Google Form, so Google receives each entry, keeps it in a spreadsheet in our own Google account and emails us a notification, and it records the time of the submission. We keep your entry while you are on the list. When you unsubscribe or ask us to delete it, we remove it and keep only a note that you opted out, so that we do not email you again."],
+["Our lawful bases","Running and securing the site: our legitimate interest in publishing a working catalogue (Art. 6(1)(f) GDPR). Answering your email: our legitimate interest in replying, or steps you asked for before a contract (Art. 6(1)(b) and (f)). Keeping records the law requires: legal obligation (Art. 6(1)(c)). Sending the updates you signed up for: your consent (Art. 6(1)(a)), which you can withdraw at any time."],
+["Who else is involved","GitHub hosts the site. Google provides the fonts and holds the published sheet that feeds the catalogue. Both act under their own terms and privacy policies. When you click through to a seller you leave our site, and that seller's privacy policy applies to what happens there. The sign-up form is a Google Form, so Google stores the entries in a spreadsheet in our account. We do not sell personal data and we do not share it for anyone else's marketing."],
+["Transfers outside the EEA","GitHub and Google are based in the United States and process data worldwide. Those transfers rely on the safeguards those providers have put in place under Chapter V GDPR, such as the European Commission's standard contractual clauses. Sign-up entries sit with Google alongside the sheet that feeds the catalogue, and the same safeguards cover them."],
+["How long","We keep no data about your browsing. Host logs are kept by GitHub under its own retention. Emails to us are kept while your question is open, then for as long as a legal duty requires, and no longer. Sign-up entries are kept while you are on the list, and removed when you unsubscribe or ask us to."],
 ["Your rights","You can ask for a copy of your data (access), have it corrected, have it erased, have its use restricted, receive it in a portable format, and object to processing based on legitimate interests. Where we rely on consent you can withdraw it at any time, without affecting what was done before. Write to "+MAIL+" and we will answer within one month, or tell you within that month if a complex request needs up to two more."],
 ["Complaining","You can complain to the Bulgarian supervisory authority: Commission for Personal Data Protection (CPDP), 2 Prof. Tsvetan Lazarov Blvd., 1592 Sofia, kzld@cpdp.bg, +359 2 915 35 19, cpdp.bg. You may also complain to the authority where you live."],
 ["No automated decisions","We do not profile you, and no automated decision-making is used on this site."],
@@ -615,13 +667,151 @@ takedown:["Trademarks and takedown",[
 accessibility:["Accessibility statement",[
 ["","We aim to make the site readable, keyboard usable and responsive: it works without a mouse, text follows your browser's own size settings, and colour is never the only thing that carries meaning. It has not been formally audited against WCAG. Tell us about any barrier at "+MAIL+" and we will try to fix it, or give you the information another way."]]]};
 
+/* ---- sign-up (v13) ---------------------------------------------------- */
+/* Two ways to receive an entry. Fill in ONE of them and leave the other empty.
+   google  : a Google Form he creates, writing into a Sheet in his own account.
+   web3forms: a hosted endpoint that emails the entry and stores it.
+   Until one is filled in, the form tells the visitor to email us instead. */
+const SIGNUP={
+ mode:"google",
+ google:{ id:"",                       /* the /d/e/<id>/ from his published form link */
+          entry:{ name:"", email:"", topics:"", consent:"" },   /* entry.NNNNN ids, read off his form */
+          topicsIsCheckbox:false },
+ web3forms:{ endpoint:"https://api.web3forms.com/submit", key:"" },
+ subject:"Fenjan World - new sign-up",
+ consent:"Yes, email me new finds from Fenjan World. I understand I can unsubscribe at any time.",
+ version:"2027-01-01",
+ mail:MAIL
+};
+
+function signupPage(){
+ return `<div class="su-head">
+ <p><a class="back" href="#all">\u2190 Back to the catalogue</a></p>
+ <span class="micro">Sign up</span>
+ <h1>Join Fenjan World.</h1>
+ <p class="su-lead">A short email when there is something worth opening: new beans, a matcha worth trying, a machine or a cup that earns its place. No daily noise.</p>
+ </div>
+ <div class="su-card" id="sucard">
+ <form id="suform" novalidate>
+ <div class="field">
+ <label for="su-name">Your name <span class="opt">(optional)</span></label>
+ <input id="su-name" name="name" type="text" autocomplete="given-name" placeholder="What should we call you?">
+ </div>
+ <div class="field">
+ <label for="su-email">Email</label>
+ <input id="su-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required>
+ </div>
+ <div class="field">
+ <span class="su-legend" id="su-topics-label">What are you into? <span class="opt" style="text-transform:none;letter-spacing:0;font-weight:400">(optional, pick any)</span></span>
+ <div class="su-chips" role="group" aria-labelledby="su-topics-label">
+ <button type="button" class="chip" data-topic="Coffee &amp; beans" aria-pressed="false">Coffee &amp; beans</button>
+ <button type="button" class="chip" data-topic="Tea &amp; matcha" aria-pressed="false">Tea &amp; matcha</button>
+ <button type="button" class="chip" data-topic="Machines" aria-pressed="false">Machines</button>
+ <button type="button" class="chip" data-topic="Cups &amp; tools" aria-pressed="false">Cups &amp; tools</button>
+ </div>
+ </div>
+ <div class="su-consent">
+ <input id="su-consent" name="consent" type="checkbox" required>
+ <label for="su-consent">${SIGNUP.consent}</label>
+ </div>
+ <div class="su-row">
+ <button class="btn btn--solid btn--lg" type="submit" id="su-send">Join the list</button>
+ <span class="su-note">You must be 16 or over.</span>
+ </div>
+ <p class="su-status" id="su-status" role="status" aria-live="polite"></p>
+ <p class="su-fine">We use your email only to send you these notes, and we never pass it to anyone else. It is stored for us by Google, in our own account, which you can read about in our <a href="#privacy">privacy policy</a>. You can withdraw your consent at any time: every email has a one-click unsubscribe, or write to <a href="mailto:${MAIL}">${MAIL}</a> and we will remove you.</p>
+ </form>
+ </div>`;
+}
+
+function bindSignup(){
+ const f=document.getElementById("suform"); if(!f)return;
+ const chips=[...f.querySelectorAll(".chip[data-topic]")];
+ chips.forEach(c=>c.addEventListener("click",()=>{c.setAttribute("aria-pressed",c.getAttribute("aria-pressed")==="true"?"false":"true");}));
+ const st=document.getElementById("su-status");
+ const say=(m,kind)=>{st.textContent=m;if(kind)st.dataset.kind=kind;else delete st.dataset.kind;};
+ const ok=()=>{
+  const card=document.getElementById("sucard");
+  card.className="su-card su-ok";
+  card.innerHTML=`<span class="micro">You are on the list</span><h2>Thanks. That's you in.</h2><p>We will write when there is something worth opening. Every email carries a one-click unsubscribe, so you can leave whenever you like.</p><a class="btn" href="#all">Back to the catalogue</a>`;
+  card.querySelector("h2").setAttribute("tabindex","-1");
+  card.querySelector("h2").focus();
+ };
+
+ /* Google Form: a plain form POST into a hidden frame. Google takes the entry
+    and shows its own receipt there, which is why the frame stays hidden. */
+ function postToGoogleForm(fields){
+  return new Promise((resolve,reject)=>{
+   const g=SIGNUP.google;
+   if(!g.id)return reject(new Error("no-form"));
+   const frame=document.createElement("iframe");
+   frame.name="su-target";frame.setAttribute("title","sign-up");frame.style.display="none";
+   frame.onload=()=>{clearTimeout(timer);resolve();};
+   const timer=setTimeout(()=>reject(new Error("timeout")),20000);
+   const form=document.createElement("form");
+   form.method="POST";form.action="https://docs.google.com/forms/d/e/"+g.id+"/formResponse";
+   form.target="su-target";form.style.display="none";
+   fields.forEach(([k,v])=>{const i=document.createElement("input");i.type="hidden";i.name=k;i.value=v;form.appendChild(i);});
+   document.body.appendChild(frame);document.body.appendChild(form);
+   form.submit();
+  });
+ }
+
+ f.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const btn=document.getElementById("su-send");
+  const name=f.elements.name.value.trim(), email=f.elements.email.value.trim();
+  const topics=chips.filter(c=>c.getAttribute("aria-pressed")==="true").map(c=>c.dataset.topic);
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)){say("Please check the email address - that one does not look complete.","err");f.elements.email.focus();return;}
+  if(!f.elements.consent.checked){say("Please tick the box so we know you want the emails.","err");f.elements.consent.focus();return;}
+  const ready = SIGNUP.mode==="google" ? !!SIGNUP.google.id : !!SIGNUP.web3forms.key;
+  if(!ready){say("The list is not connected yet. Email "+SIGNUP.mail+" and we will add you by hand.","err");return;}
+  btn.disabled=true;btn.textContent="Sending\u2026";say("");
+  try{
+   if(SIGNUP.mode==="google"){
+    const g=SIGNUP.google, fields=[];
+    if(g.entry.name)fields.push([g.entry.name,name]);
+    fields.push([g.entry.email,email]);
+    if(g.entry.topics){
+     if(g.topicsIsCheckbox){topics.forEach(t=>fields.push([g.entry.topics,t]));}
+     else fields.push([g.entry.topics,topics.length?topics.join(", "):"No sections picked"]);
+    }
+    if(g.entry.consent)fields.push([g.entry.consent,"Yes"]);
+    await postToGoogleForm(fields);
+   }else{
+    const r=await fetch(SIGNUP.web3forms.endpoint,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({
+     access_key:SIGNUP.web3forms.key,
+     subject:SIGNUP.subject,
+     from_name:"Fenjan World",
+     name:name, email:email,
+     topics:topics.length?topics.join(", "):"No sections picked",
+     consent:SIGNUP.consent,
+     consent_version:SIGNUP.version,
+     botcheck:""
+    })});
+    const j=await r.json().catch(()=>null);
+    if(!(r.ok&&j&&j.success))throw new Error((j&&j.message)||("HTTP "+r.status));
+   }
+   ok();
+  }catch(err){
+   btn.disabled=false;btn.textContent="Join the list";
+   say("That did not go through. Try once more, or email "+SIGNUP.mail+" and we will add you by hand.","err");
+  }
+ });
+}
+
 function legal(){
-const k=location.hash.slice(1),pg=Object.hasOwn(L,k)?L[k]:null;
-$("site").hidden=!!pg;
-const el=$("legal");el.hidden=!pg;
-const body=pg?pg[1].map(function(r){return (r[0]?"<h2>"+r[0]+"</h2>":"")+"<p>"+r[1]+"</p>";}).join(""):"";
-el.innerHTML=pg?("<p><a class=\"back\" href=\"#coffee\">\u2190 Back to the catalogue</a></p><h1>"+pg[0]+"</h1>"+body+"<p>Last updated: 2 January 2027</p>"):"";
-if(pg)scrollTo(0,0);
+const k=location.hash.slice(1),su=k==="signup",pg=Object.hasOwn(L,k)?L[k]:null;
+const on=!!(pg||su);
+$("site").hidden=on;
+const el=$("legal");el.hidden=!on;
+el.className=su?"su-page":"";
+if(su){el.innerHTML=signupPage();bindSignup();}
+else{
+ const body=pg?pg[1].map(function(r){return (r[0]?"<h2>"+r[0]+"</h2>":"")+"<p>"+r[1]+"</p>";}).join(""):"";
+ el.innerHTML=pg?("<p><a class=\"back\" href=\"#coffee\">\u2190 Back to the catalogue</a></p><h1>"+pg[0]+"</h1>"+body+"<p>Last updated: 1 January 2027</p>"):"";
+}
+if(on)scrollTo(0,0);
 }
 
 function route(){
