@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fenjan World</title>
+<meta name="claude:search" content="Fenjan World is a coffee and tea discovery guide. Visitors browse coffee, tea and matcha, machines, and cups and tools, search, and follow links to stores. Clean editorial design with text cards.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f4ef;--card:#fff;--ink:#191714;--mute:#6b655d;--line:#19171422;--cups:#b4532a;--tea:#4c6b3c;--mach:#2f4b6e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11100e;--card:#1a1815;--ink:#f3efe7;--mute:#aaa297;--line:#f3efe722;--cups:#e58a5c;--tea:#9cc184;--mach:#8fb0dc;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11100e;--card:#1a1815;--ink:#f3efe7;--mute:#aaa297;--line:#f3efe722;--cups:#e58a5c;--tea:#9cc184;--mach:#8fb0dc;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+.in,main{max-width:1160px;margin:auto;padding:0 24px}
+header{background:#1b1410;color:#f7f1e8;padding:28px 0 88px;text-align:center}
+.brand{font:600 1.6rem "Cormorant Garamond",Georgia,serif;letter-spacing:.35em;text-transform:uppercase}
+h1{font:500 clamp(3rem,9vw,6.4rem)/1 "Cormorant Garamond",Georgia,serif;margin:72px auto 20px;max-width:11em}h1 em{color:#e2b37e}
+header p{margin:0 auto 32px;max-width:34em;color:#cfc4b6}
+.cta{display:inline-block;color:#1b1410;background:#e2b37e;text-decoration:none;font-weight:700;padding:15px 34px}
+#tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);display:flex;gap:28px;justify-content:center;overflow-x:auto;border-bottom:1px solid var(--line)}
+button{font:inherit;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:20px 0 16px;cursor:pointer;white-space:nowrap}button[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
+#tabs{justify-content:safe center}.bar{margin:28px 0 12px}input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);width:100%;padding:16px 20px}
+.note{color:var(--mute);text-align:center;margin:0 0 28px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+article{background:var(--card);border:1px solid var(--line);min-height:230px;display:flex;flex-direction:column;padding:24px;transition:transform .2s,box-shadow .2s}
+article:hover{transform:translateY(-4px);box-shadow:0 18px 40px #0001}
+.body{display:flex;flex-direction:column;gap:10px;flex:1}.eye{color:var(--c);font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+h2{font:600 1.55rem/1.15 "Cormorant Garamond",Georgia,serif;margin:0}.body .val{font-weight:700}
+.body a{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;color:var(--ink);text-decoration:none;font-weight:700;display:flex;justify-content:space-between}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #e2b37e;outline-offset:2px}
+#legal{max-width:720px;margin:auto;padding-top:24px}#legal h1{margin:16px 0;font-size:2.8rem}#legal h2{margin-top:28px}#legal a,footer a{color:var(--ink)}.top{text-align:right;margin-bottom:12px}.join{display:inline-block;color:#f7f1e8;text-decoration:none;font-size:.9rem;font-weight:600;border:1px solid #f7f1e866;border-radius:99px;padding:8px 20px}.join:hover{background:#f7f1e8;color:#1b1410}footer{color:var(--mute);font-size:.85rem;text-align:center;padding:48px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in"><div class="top"><a class="join" href="#signup">Sign up</a></div><div class="brand">Fenjan World</div><h1>The world of coffee &amp; tea, <em>beautifully gathered.</em></h1><p>Beans, matcha, machines and tableware from shops and brands, ready to explore.</p><a class="cta" href="#cups" onclick="document.getElementById('tabs').scrollIntoView()">Explore the collection</a></div></header>
+<main>
+<nav class="bar" id="tabs" aria-label="Sections"></nav>
+<div class="bar"><input id="q" type="search" placeholder="Search this section" aria-label="Search this section"></div>
+<p class="note" id="note"></p>
+<div id="list" aria-live="polite"></div>
+<section id="legal" hidden></section>
+<footer><p><a href="#signup">Sign up</a> · <a href="#about">About</a> · <a href="#contact">Legal notice &amp; contact</a> · <a href="#disclaimer">Disclaimer</a> · <a href="#privacy">Privacy</a> · <a href="#cookies">Cookies</a> · <a href="#terms">Terms</a> · <a href="#disclosure">Advertising disclosure</a> · <a href="#takedown">Trademarks &amp; takedown</a> · <a href="#accessibility">Accessibility</a></p><p>© 2026 Ceratonia Siliqua Group EOOD, Sofia, Bulgaria. Prices are a snapshot; confirm with the store.</p></footer>
+</main>
+<script>
+const B="https://beytech.com.lb/product-category/home-appliances/small-appliances/breakfast/coffee-makers/page/10/",W="https://wonderbayt.com/shop/dinnerware/coffee-mugs-tea/",V="https://voilagiftshop.com/collections/hand-painted-lebanese-coffee-cups-artisan-sets",A="https://abedtahan.com/collections/espresso-machines";
+// section: [id, label, color, intro, items as [name, detail, store, link]]
+const S=[
+["coffee","Coffee and beans","var(--cups)","Compare pack sizes before comparing prices.",[]],
+["tea","Tea and matcha","var(--tea)","\u201cCeremonial\u201d is a selling term. Check origin, harvest date, price per gram and freshness.",[]],
+["machines","Machines and brewers","var(--mach)","Match the exact model code when comparing stores.",[]],
+["cups","Cups and tools","var(--cups)","For coffee, tea and matcha at home.",[]]
+];
+// The catalogue is read straight from the published Google Sheet when the page loads.
+// Edit the sheet, refresh the page, and the change is live. There is no build step.
+const SHEET_CSV="https://docs.google.com/spreadsheets/d/e/2PACX-1vQBgluOmVFwE7Qlfn6FsM8Ztusuifr41fRccscoH0CFmyDtU899A--DfH8SiNsStsA-fC2Mss-QEiwV/pub?output=csv";
+// Which tab a sheet Category appears under. Add a line here when you add a Category.
+const SECTION_OF={"coffee":"coffee","tea":"tea","matcha":"tea","machines":"machines","brewers":"machines","brewing gear":"machines","drinkware":"cups","accessories":"cups","syrups & flavors":"coffee"};const P={bowl:"M16 44h50c0 36-50 36-50 0zM74 14v26M68 40c0 26 12 26 12 0M33 30c-6-8 6-10 0-18",press:"M30 24h32v54H30zM62 34c18 0 18 30 0 30M46 24V10M36 10h20M30 46h32",grind:"M30 40h36l-4 38H34zM38 40V26h20v14M48 26V14h22",machine:"M22 14h56v16H22zM28 30v46M22 78h60M44 30v10h20V30M46 56h18v10a9 9 0 0 1-18 0z",bag:"M28 24h40l6 54H22zM34 24l-2-12h32l-2 12M48 40c14 10 8 26 0 26s-14-16 0-26zM48 40v26",leaf:"M18 72C18 30 44 14 80 14c0 42-24 62-62 58zM18 76l36-36",hill:"M8 74l28-44 16 24 12-16 24 36zM70 24a8 8 0 1 0 .1 0",cup:"M22 36h44v12a22 22 0 0 1-44 0zM66 40h5a9 9 0 0 1 0 18h-7M16 76h62"};
+const ico=(n,sec)=>sec==="origins"?(/Japan|Assam|Darj|Yunnan|Sri|herb/.test(n)?P.leaf:P.hill):/[Mm]atcha|Usutcha/.test(n)?P.bowl:/press|[Tt]eapot|tea-for|coffee pot/.test(n)?P.press:/grinder/.test(n)?P.grind:sec==="machines"?P.machine:sec==="coffee"?P.bag:sec==="tea"?P.leaf:P.cup;
+const $=id=>document.getElementById(id);
+$("tabs").innerHTML=S.map(s=>`<button data-id="${s[0]}">${s[1]}</button>`).join("");
+function draw(){
+const s=S.find(x=>"#"+x[0]===location.hash)||S[0],q=$("q").value.trim().toLowerCase();
+[...$("tabs").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===s[0]));
+$("note").textContent=s[3];
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const rowHtml=([n,d,st,u])=>`<article style="--c:${s[2]}"><div class="body"><span class="eye">${esc(st||"Coming soon")}</span><h2>${esc(n)}</h2><div class="val">${esc(d)}</div>${u?`<a href="${esc(u)}" target="_blank" rel="noopener"><span>Shop now</span><span>↗</span></a>`:""}</div></article>`;$("list").innerHTML=s[4].filter(i=>i.join(" ").toLowerCase().includes(q)).map(rowHtml).join("")||"<p>Nothing matches in this section.</p>";
+}
+$("tabs").onclick=e=>{if(e.target.dataset.id){$("q").value="";location.hash=e.target.dataset.id}};
+$("q").oninput=draw;onhashchange=draw;draw();
+
+function parseCsv(text){
+const rows=[];let row=[],field="",inQ=false;
+const t=text.replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+for(let i=0;i<t.length;i++){const ch=t[i],nx=t[i+1];
+if(inQ){if(ch==='"'&&nx==='"'){field+='"';i++;}else if(ch==='"'){inQ=false;}else{field+=ch;}}
+else if(ch==='"'){inQ=true;}
+else if(ch===","){row.push(field);field="";}
+else if(ch==="\n"){row.push(field);if(row.some(c=>c.trim()!==""))rows.push(row);row=[];field="";}
+else{field+=ch;}}
+if(field.length>0||row.length>0){row.push(field);if(row.some(c=>c.trim()!==""))rows.push(row);}
+return rows;
+}
+function sheetRows(text){
+const rows=parseCsv(text);if(!rows.length)return[];
+const headers=rows[0].map(h=>h.trim());
+return rows.slice(1).map(cells=>{const r={};headers.forEach((h,k)=>r[h]=(cells[k]==null?"":cells[k]).trim());return r;});
+}
+function toItem(r){
+let price=(r["Reference Price"]||"").trim();
+if(!price||/^check source$/i.test(price))price="Check price at store";
+else if(/^reference only$/i.test(price))price="Price reference only";
+if(/out of stock/i.test(r["Stock Status"]||""))price+=" \u00b7 out of stock";
+const url=(r["Original Website URL"]||"").trim();
+return [r["Item Name"]||"",price,r["Brand"]||"",/^https?:\/\//i.test(url)?url:""];
+}
+async function loadCatalogue(){
+try{
+const res=await fetch(SHEET_CSV,{cache:"no-store"});
+if(!res.ok)throw new Error("HTTP "+res.status);
+const rows=sheetRows(await res.text());
+const byTab={};const unplaced=new Set();
+rows.forEach(r=>{if(!r["Item Name"])return;const k=SECTION_OF[(r["Category"]||"").toLowerCase()];if(!k){unplaced.add(r["Category"]||"(blank)");return;}(byTab[k]=byTab[k]||[]).push(toItem(r));});
+let total=0;
+S.forEach(s=>{if(byTab[s[0]]){s[4]=byTab[s[0]];total+=s[4].length;}});
+draw();
+console.log("[fenjan] loaded "+total+" items from the sheet");
+if(unplaced.size)console.warn("[fenjan] categories with no tab: "+[...unplaced].join(", "));
+}catch(err){
+console.warn("[fenjan] sheet load failed:",err);
+$("list").innerHTML="<p>The live catalogue could not load just now. Please refresh in a moment.</p>";
+}
+}
+loadCatalogue();
+</script>
+<script>
+const CO="Ceratonia Siliqua Group EOOD",ADDR="zh.k. Lyulin, Block 513, Entrance B, Floor 6, Apt. 23, Sofia, Bulgaria",MAIL="[contact email to be added]";
+const SIGNUP_URL=""; // paste your form link here (https://...)
+const L={
+signup:["Join Fenjan World",[["","Get new finds in coffee, tea and tableware."],["What we ask","Email (required). Social media handle and phone number (optional). You choose whether we may contact you with news and offers. You must be 16 or over."],["",SIGNUP_URL?`<a class="cta" href="${SIGNUP_URL}" target="_blank" rel="noopener">Open the sign-up form</a>`:"<strong>Sign-up opens soon.</strong>"],["","Read our <a href='#privacy'>privacy policy</a>. You can unsubscribe at any time."]]],
+about:["About us",[["","Fenjan World is a coffee and tea discovery guide, part of "+CO+", a single-member limited liability company in Bulgaria. We help visitors find products and follow links to the sellers. We do not sell, stock or ship goods."]]],
+contact:["Legal notice and contact",[["Operator",CO+" (EOOD, single-member limited liability company)"],["Registered address",ADDR],["Company number (UIC/EIK)","[to be added]"],["VAT number","[to be added, or state that the company is not VAT registered]"],["Managing director","[to be added]"],["Email",MAIL]]],
+disclaimer:["Disclaimer",[["General information","Content is provided for general information only. It is not professional, health or purchasing advice."],["Prices and availability","Listings are collected at various times and do not update automatically. Prices, currencies, stock, shipping, taxes and product details may be wrong or out of date. The seller’s own page prevails."],["Third parties","We are not the seller. Unless we state otherwise, listed stores and brands are not our partners and have not endorsed this site. Your purchase contract, delivery, returns and warranty are with the seller. We are not responsible for third-party websites."],["Liability","To the extent permitted by law, we accept no liability for loss arising from reliance on this site. Nothing limits liability that cannot legally be limited, or your statutory consumer rights."]]],
+privacy:["Privacy policy",[["Controller",CO+", "+ADDR+". Privacy contact: "+MAIL],["What we process","The site has no accounts or payments. If you sign up through our linked form, we process your email address and, if you give them, your social media handle and phone number, to send the news you asked for (consent, Art. 6(1)(a) GDPR, which you may withdraw at any time). The form provider processes this data for us. We do not sell it. Also, and we run no analytics or advertising trackers. The hosting provider may process technical data such as IP address, browser type and access time to deliver and secure the site. If you contact us, we process your contact details and message."],["Why and legal basis","To operate and secure the site and to answer you (legitimate interests, Art. 6(1)(f) GDPR), and to meet legal duties (Art. 6(1)(c))."],["Third parties","Fonts load from Google Fonts, so your browser sends Google your IP address. Store links take you to sites with their own privacy policies. Providers may process data outside the European Economic Area, subject to the safeguards the GDPR requires."],["Retention","Messages are kept only as long as needed to handle them and meet legal duties."],["Your rights","You may request access, correction, erasure, restriction or portability, and object to processing. You may complain to the Commission for Personal Data Protection, 2 Prof. Tsvetan Lazarov Blvd., 1592 Sofia, www.cpdp.bg, or to your local authority."]]],
+cookies:["Cookie policy",[["","We do not set our own cookies or use analytics or advertising cookies. The hosting provider may use technically necessary storage. If we add optional cookies, we will ask for your consent first and update this page."]]],
+terms:["Terms and conditions",[["Use of the site","By using the site you accept these terms. Use it lawfully. Do not disrupt it, attempt unauthorised access or copy it in bulk."],["No sales","We do not conclude sales through this site. Each seller’s terms apply to purchases from that seller."],["Intellectual property","The site’s design and original text belong to "+CO+" or its licensors. Third-party names and marks belong to their owners."],["Changes","We may update listings, the site and these terms. The date below shows the latest version."],["Law and disputes","Bulgarian law applies, without removing mandatory consumer protections of your country of residence. Consumers may contact the Commission for Consumer Protection, 4A Slaveykov Square, 1000 Sofia, kzp.bg."]]],
+disclosure:["Advertising and affiliate disclosure",[["","We currently receive no payment or commission for any listing. If this changes, paid placements and affiliate links will be clearly labelled."]]],
+takedown:["Trademarks and takedown",[["","Product and brand names are used only to identify the products listed. To correct or remove a listing, or report an infringement, email "+MAIL+" with the listing name, your relationship to the rights and what you want changed."]]],
+accessibility:["Accessibility statement",[["","We aim to make the site readable, keyboard usable and responsive. It has not been formally audited. Tell us about any barrier at "+MAIL+"."]]]};
+function legal(){
+const k=location.hash.slice(1),pg=Object.hasOwn(L,k)?L[k]:null,el=document.getElementById("legal");
+document.querySelectorAll("header,#tabs,.bar,#note,#list").forEach(x=>x.style.display=pg?"none":"");
+el.hidden=!pg;
+el.innerHTML=pg?`<p><a href="#coffee">← Back to the collection</a></p><h1>${pg[0]}</h1>`+pg[1].map(([t,x])=>(t?`<h2>${t}</h2>`:"")+`<p>${x}</p>`).join("")+"<p>Last updated: 31 December 2026</p>":"";
+if(pg)scrollTo(0,0);
+}
+addEventListener("hashchange",legal);legal();
+</script>
+</body>
+</html>
