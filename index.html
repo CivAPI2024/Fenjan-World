@@ -130,7 +130,7 @@ select{font:400 12.5px var(--sans);color:var(--ink);background:var(--card);borde
 /* grid */
 .gridwrap{padding:12px 0 8px}
 #list{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.card{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
 .card:hover{transform:translateY(-2px);box-shadow:0 12px 26px #00000012;border-color:var(--rule)}
 .card::before{content:"";display:block;flex:none;height:3px;background:var(--f)}
 .art{position:relative;z-index:1;width:min(74%,150px);height:auto;display:block}
