@@ -379,7 +379,7 @@ def main():
             "sn": (row.get("Seller Name") or "").strip(), "p": (row.get("Seller Price") or "").strip(),
             "pc": (row.get("Currency") or "").strip(), "st": (row.get("Stock Status") or "").strip(),
             "ch": (row.get("Date Checked") or "").strip(), "br": (row.get("Brew Compatibility") or "").strip(),
-            "bl": (row.get("Brand Logo") or "").strip(),
+            "bl": img_url(row.get("Brand Logo")),
         })
         keep.add(sec + "/" + pid)
     pruned = 0
