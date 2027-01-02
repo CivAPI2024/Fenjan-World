@@ -173,12 +173,15 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
     if eur is not None and cur and cur.upper() != rates_base.upper():
         conv_note = '<p class="fine">Converted at today\u2019s rate. The seller charges in %s.</p>' % e(cur.upper())
     stock_badge = ""
+    stock_note = ""
+    sold_out = availability == "https://schema.org/OutOfStock"
     if availability == "https://schema.org/OutOfStock":
-        stock_badge = '<span class="flag">Out of stock at the seller</span>'
+        stock_note = ('<p class="stock-note">Sold out at the shop. We keep the page up because it may come back, and the seller\u2019s own page is the one that knows when.</p>')
     elif availability == "https://schema.org/InStock":
         stock_badge = '<span class="flag flag--soft">In stock at the seller</span>'
-    buy = ('<a class="btn btn--solid" href="%s" rel="nofollow noopener" target="_blank">Go to %s</a>' % (
-        e(link), e(seller or "the seller"))) if link else '<span class="muted">No seller link recorded yet.</span>'
+    buy = ('<a class="%s" href="%s" rel="nofollow noopener" target="_blank">%s</a>' % (
+        "btn btn--ghost" if sold_out else "btn btn--solid", e(link),
+        ("Check at %s" if sold_out else "Go to %s") % e(seller or "the seller"))) if link else '<span class="muted">No seller link recorded yet.</span>'
     checked_line = ('<p class="fine">Price checked %s. Confirm with the seller before buying.</p>' % e(checked)) if checked else '<p class="fine">Confirm the price with the seller before buying.</p>'
 
     return """<!doctype html>
@@ -219,6 +222,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
       <div class="price-alt price-alt--lg">%(price_alt)s</div>
       %(conv_note)s
       %(stock_badge)s
+      %(stock_note)s
       <p class="pdp-actions">%(buy)s</p>
       %(checked_line)s
       <p class="fine">Fenjan World does not sell or ship anything. You buy from the seller, under their terms.</p>
@@ -244,7 +248,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
            brandline=('<a class="brandline" href="/brands.html">%s</a>' % e(brand)) if brand else '<span class="brandline">Fenjan</span>',
            cat=e(cat or SECTION_LABEL[sec]), subs=(', ' + e(sub)) if sub else '', seller=e(seller or 'not recorded'),
            image=('<img src="%s" alt="%s" width="900" height="900" loading="eager" decoding="async">' % (e(img), e(name))) if img else '<span class="ph">%s</span>' % e(brand or name),
-           price_line=price_line, price_alt=e(price_alt), conv_note=conv_note, stock_badge=stock_badge, buy=buy, checked_line=checked_line,
+           price_line=price_line, price_alt=e(price_alt), conv_note=conv_note, stock_badge=stock_badge, stock_note=stock_note, buy=buy, checked_line=checked_line,
            related=('<div class="pdp-more"><h2>More like this</h2><div class="grid">%s</div></div>' % rel_html) if rel_html else "")
 
 
