@@ -149,6 +149,11 @@ const FW = {
         if(!o["Item Name"])continue;
         items.push(toItem(o));
       }
+      const tally={};
+      items.forEach(i=>{if(i.updated)tally[i.updated]=(tally[i.updated]||0)+1;});
+      let bulk=null,best=0;
+      Object.entries(tally).forEach(([d,n])=>{if(n>best){best=n;bulk=d;}});
+      this.bulkDate=(bulk&&best>items.length*0.6)?bulk:null;
       this.items=items;
       this.byId=new Map(items.map(i=>[i.id,i]));
       const bm=new Map();
@@ -192,7 +197,7 @@ function cardHTML(i){
     : `<span class="ph">${esc(i.brand||"Fenjan")}</span>`;
   return `<article class="card">
   <a class="hit" href="product.html?id=${encodeURIComponent(i.id)}" aria-label="${esc(i.name)}${i.brand?" by "+esc(i.brand):""}"></a>
-  <div class="media">${img}${i.out?'<span class="flag">Out of stock</span>':""}
+  <div class="media">${img}${i.out?'<span class="flag">Out of stock</span>':(!i.url?'<span class="flag flag--soft">No seller link</span>':"")}
     <button class="save" type="button" data-save="${esc(i.id)}" aria-pressed="${saved}" aria-label="Save ${esc(i.name)}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-7-9.3A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.7C19 15.65 12 20 12 20z"/></svg>
     </button>
@@ -617,10 +622,11 @@ async function pageProduct(){
     <div class="pricebox">
       ${i.price?`<div class="price">${esc(i.price.raw)}</div>`:`<div class="price" style="font-size:16px;color:var(--mute);font-weight:500">The seller lists the price on its own page</div>`}
       ${per100?`<div class="per">${esc(per100)} · approximate, from the reference price</div>`:""}
-      ${i.updated?`<div class="checked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Price checked ${esc(fmtDate(i.updated))}</div>`:""}
+      ${(i.updated&&i.updated!==FW.bulkDate)?`<div class="checked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Price checked ${esc(fmtDate(i.updated))}</div>`:""}
     </div>
     <div class="actions">
-      ${i.url?`<a class="btn btn--solid" href="${esc(i.url)}" target="_blank" rel="noopener">Buy at ${esc(i.seller)}</a>`:""}
+      ${(i.url&&!i.out)?`<a class="btn btn--solid" href="${esc(i.url)}" target="_blank" rel="noopener">Buy at ${esc(i.seller)}</a>`
+        :`<div class="oosbox"><strong>${i.out?"Out of stock at the seller":"No seller link yet"}</strong><span>${i.out?"We keep it listed so it is easy to find again. The seller's own page is the one that knows when it is back.":"We have not got a working link for this one. Ask us and we will find it."}</span></div>`}
       <button class="btn btn--ghost" type="button" data-save="${esc(i.id)}" aria-pressed="${isSaved(i.id)}">${isSaved(i.id)?"Saved":"Save"}</button>
     </div>
     ${details.length?`<div class="details"><h2>Details</h2><dl>${details.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>`:""}
@@ -755,5 +761,3 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(page==="saved")pageSaved();
   if(page==="quiz")pageQuiz();
 });
-
-/* fenjan p1 2027-01-02 */
