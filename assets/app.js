@@ -449,7 +449,7 @@ async function pageHome(){
     if(grid)grid.innerHTML=emptyState({title:"The catalogue did not load",body:"The product list is a live file and it did not answer just now. Reload the page, or browse the categories.",cta:{href:"category.html?c=coffee",label:"Try a category"}});
     return;
   }
-  document.querySelectorAll("[data-count-all]").forEach(el=>el.textContent=FW.items.length);
+  document.querySelectorAll("[data-count-all]").forEach(el=>el.textContent=countLabel(FW.items.length));
   document.querySelectorAll("[data-count-brands]").forEach(el=>el.textContent=FW.brands.size);
 
   if(tiles){
