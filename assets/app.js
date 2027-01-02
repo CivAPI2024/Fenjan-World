@@ -541,7 +541,15 @@ function luxBand(){
   var byUrl={};
   FW.items.forEach(function(i){ byUrl["/"+i.sec+"/"+i.id+"/"]=i; });
   var picks=LUX_SHELF.map(function(u){ return byUrl[u]; }).filter(Boolean).slice(0,8);
-  shelf.innerHTML=picks.map(cardHTML).join("");
+  try{
+    shelf.innerHTML=picks.map(function(i){
+      var media=i.img?'<img src="'+esc(i.img)+'" alt="'+esc(i.name)+'" loading="lazy">':'<span class="ph">'+esc(i.brand||"Fenjan")+'</span>';
+      var price=(i.eur!=null)?eurText(i.eur):"Price at the seller";
+      return '<a class="card" href="/'+i.sec+'/'+i.id+'/"><div class="media">'+media+'</div><div class="body">'+
+        '<span class="brand">'+esc(i.brand||"")+'</span><h3>'+esc(i.name)+'</h3>'+
+        '<div class="foot"><span class="price">'+price+'</span><span class="go">View</span></div></div></a>';
+    }).join("");
+  }catch(e){ shelf.innerHTML=""; }
 }
 
 function ensureBrewersNav(){
