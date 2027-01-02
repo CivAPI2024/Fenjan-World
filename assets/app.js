@@ -13,6 +13,7 @@ const SECTIONS = {
   tea:      {label:"Tea & matcha",  blurb:"Loose leaf, bags, matcha and hojicha, chosen for the cup rather than the shelf."},
   machines: {label:"Machines",      blurb:"Espresso machines, brewers, grinders and kettles, from stovetop to bean-to-cup."},
   cups:     {label:"Cups & tools",  blurb:"Cups, mugs, glasses, teapots, scales and the small tools that make a difference."},
+  brewers:  {label:"Brewers",       blurb:"Pour-over gear, kettles, French presses, moka pots and the filters that go with them."},
   gifts:    {label:"Gifts",         blurb:"Presents for someone who cares how their coffee and tea tastes."}
 };
 
@@ -482,7 +483,25 @@ function priceBand(i){
 }
 const BAND_LABEL={under25:"Under €25", "25to75":"€25–€75", over75:"Over €75"};
 
-async function pageCategory(){
+async function ensureBrewersNav(){
+  const HREF="category.html?c=brewers";
+  document.querySelectorAll(".nav, .drawer nav").forEach(function(nav){
+    if(nav.querySelector('a[href="'+HREF+'"]')) return;
+    const anchors=[].slice.call(nav.querySelectorAll("a"));
+    const machines=anchors.filter(function(a){return /c=machines/.test(a.getAttribute("href")||"");})[0];
+    if(!machines) return;
+    const a=document.createElement("a");
+    a.href=HREF; a.textContent="Brewers";
+    if(machines.parentElement&&machines.parentElement.tagName==="LI"){
+      const li=document.createElement("li"); li.appendChild(a);
+      machines.parentElement.parentNode.insertBefore(li, machines.parentElement.nextSibling);
+    } else {
+      machines.parentNode.insertBefore(a, machines.nextSibling);
+    }
+  });
+}
+
+function pageCategory(){
   const grid=document.querySelector("[data-grid]");
   const countEl=document.querySelector("[data-count]");
   const facets=document.querySelector("[data-facets]");
@@ -507,6 +526,7 @@ async function pageCategory(){
   function pool(){
     let base=FW.items.slice();
     if(s.q){ base=FW.search(s.q,400); }
+    else if(s.c==="brewers"){ base=base.filter(i=>i.cat==="Brewers"); }
     else if(s.c&&s.c!=="gifts"){ base=base.filter(i=>i.sec===s.c); }
     else if(s.c==="gifts"){ base=base.filter(i=>priceBand(i)!==""||/gift/i.test(i.name+" "+i.sub)); }
     return base;
@@ -1096,6 +1116,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   initHeader();
   const page=document.body.dataset.page;
   if(page==="home")pageHome();
+  ensureBrewersNav();
   if(page==="category")pageCategory();
   if(page==="product")pageProduct();
   if(page==="brands")pageBrands();
