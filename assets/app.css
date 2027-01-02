@@ -484,3 +484,8 @@ td .sellerlink svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-w
 .nystrip .ny-close:hover{color:#F6EFE2}
 @media (max-width:520px){.nystrip{font-size:11.5px;padding:8px 40px 8px 12px;gap:8px}}
 @media (prefers-reduced-motion:reduce){.nystrip .ny-steam{animation:none;opacity:.9;transform:none}}
+/* guide hero: full width opener, quiet credit */
+.ghero{position:relative;margin:0;background:var(--cream-2)}
+.ghero img{display:block;width:100%;height:clamp(220px,40vw,520px);object-fit:cover}
+.ghero-credit{position:absolute;right:12px;bottom:10px;font:500 11px/1 var(--sans);letter-spacing:.04em;color:#fff;background:#1b141099;padding:5px 8px;border-radius:3px}
+@media (max-width:520px){.ghero img{height:clamp(200px,58vw,300px)}.ghero-credit{right:8px;bottom:8px;font-size:10px}}
