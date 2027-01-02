@@ -186,7 +186,7 @@ const FW = {
         if(jr.ok){
           const jd=await jr.json();
           if(jd&&jd.rows&&jd.rows.length){
-            items=jd.rows.map(fromJson);
+            items=jd.rows.map(function(r){return toItem(fromJson(r));});
             this.source="static";
             this.generated=jd.generated||null;
           }
