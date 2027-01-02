@@ -156,3 +156,11 @@ seller's own server, lazily, and a broken one falls back to the brand name.
 - Sign-up posts to Formspree. There is no confirmation email and no unsubscribe
   yet; those need an email service.
 - There is no admin dashboard. The sheet is the dashboard.
+
+## Legal text
+
+The legal text lives only at `/legal.html`. Its sections are addressed as `/legal.html#<id>` (`#about`, `#contact`, `#disclaimer`, `#privacy`, `#cookies`, `#terms`, `#disclosure`, `#takedown`, `#accessibility`). No page carries its own legal block, and no link may point at `/#<id>`: that anchor no longer exists on the home page.
+
+## Photography
+
+There is no editorial photography yet. Guides and cards use real catalogue images cropped consistently; where a piece has no suitable product image it gets the type-led treatment with the cup mark. Real photography is the upgrade here, so treat it as a known gap rather than a permanent accident.
