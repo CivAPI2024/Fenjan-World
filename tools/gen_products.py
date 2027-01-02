@@ -266,6 +266,16 @@ def main():
             except OSError:
                 pass
             pruned += 1
+    # id -> section, so the old product.html?id= address can redirect to the static page
+    pmap = {}
+    for u in urls:
+        parts = u[len(SITE):].rstrip("/").split("/")
+        if len(parts) == 2:
+            pmap[parts[1]] = parts[0]
+    with open(os.path.join(root, "product-map.json"), "w", encoding="utf-8") as f:
+        json.dump(pmap, f, separators=(",", ":"), sort_keys=True)
+    print("product-map.json: %d entries" % len(pmap))
+
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
