@@ -758,10 +758,28 @@ async function pageQuiz(){
   function finish(){
     const wantTea=ans.drink==="Tea or matcha";
     const sec=ans.drink==="Either"?null:(wantTea?"tea":"coffee");
+    const TASTE={
+      "Bright and fruity":["light","bright","fruity","floral","citrus","berry","natural","washed","kenya","ethiopia","jasmine","bergamot"],
+      "Deep and chocolatey":["dark","chocolate","cocoa","espresso","intense","bold","mocha","roast","crema","syrup"],
+      "Soft and easy":["milk","smooth","mellow","creamy","decaf","latte","instant","capsule","soft"]
+    };
+    const words=TASTE[ans.taste]||[];
+    const inBand=v=>{
+      if(ans.budget==="Under $25")return v<25;
+      if(ans.budget==="$25–$75")return v>=25&&v<=75;
+      return true;
+    };
     let picks=FW.items.filter(i=>!sec||i.sec===sec);
-    if(ans.budget==="Under $25")picks=picks.filter(i=>i.price&&i.price.value!=null?i.price.value<25:true);
-    if(ans.budget==="$25–$75")picks=picks.filter(i=>i.price&&i.price.value!=null?i.price.value<=75:true);
-    picks=picks.slice(0,8);
+    picks=picks.filter(i=>i.price&&i.price.value!=null?inBand(i.price.value):true);
+    picks=picks.map(i=>{
+      const hay=(i.name+" "+i.desc+" "+i.sub+" "+(i.brew||[]).join(" ")).toLowerCase();
+      let s=0;
+      words.forEach(w=>{ if(hay.indexOf(w)>=0)s+=3; });
+      if(i.img)s+=1;
+      if(i.inStock)s+=2;
+      if(i.price&&i.price.value!=null)s+=1;
+      return {i,s};
+    }).sort((x,y)=>y.s-x.s).slice(0,8).map(x=>x.i);
     card.innerHTML=`<span class="q-step">Your result</span>
       <h1>${wantTea?"Start with these teas":"Start with these"}</h1>
       <p style="color:var(--mute);margin-bottom:18px">Picked from ${esc(ans.drink||"the catalogue")}, ${esc((ans.taste||"").toLowerCase())}, ${esc((ans.budget||"").toLowerCase())}.</p>
