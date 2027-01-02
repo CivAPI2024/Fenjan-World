@@ -267,7 +267,7 @@ function cardHTML(i){
     ? `<img src="${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" decoding="async" width="600" height="600" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:this.dataset.brand||this.alt}))" data-brand="${esc(i.brand||"Fenjan")}">`
     : ph;
   return `<article class="card">
-  <a class="hit" href="product.html?id=${encodeURIComponent(i.id)}" aria-label="${esc(i.name)}${i.brand?" by "+esc(i.brand):""}"></a>
+  <a class="hit" href="/${i.sec}/${i.id}/" aria-label="${esc(i.name)}${i.brand?" by "+esc(i.brand):""}"></a>
   <div class="media">${img}${i.out?'<span class="flag">Out of stock</span>':(!i.link?'<span class="flag flag--soft">No seller link</span>':"")}
     <button class="save" type="button" data-save="${esc(i.id)}" aria-pressed="${saved}" aria-label="Save ${esc(i.name)}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-7-9.3A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.7C19 15.65 12 20 12 20z"/></svg>
@@ -344,7 +344,7 @@ function initHeader(){
         if(!hits.length){
           box.innerHTML=`<div class="s-none">No products match “${esc(q)}”. <a href="category.html">Browse the categories</a>.</div>`;
         }else{
-          box.innerHTML=hits.map(i=>`<a href="product.html?id=${encodeURIComponent(i.id)}"><span class="s-brand">${esc(i.brand)}</span><span class="s-name">${esc(i.name)}</span></a>`).join("");
+          box.innerHTML=hits.map(i=>`<a href="/${i.sec}/${i.id}/"><span class="s-brand">${esc(i.brand)}</span><span class="s-name">${esc(i.name)}</span></a>`).join("");
         }
         box.dataset.open="1";
       },140);
@@ -744,7 +744,7 @@ function crumbs(list){
 function itemList(items,base){
   return {"@context":"https://schema.org","@type":"ItemList","itemListElement":
     items.map((i,n)=>({"@type":"ListItem","position":n+1,"name":i.name+" — "+i.brand,
-      "url":SITE+"product.html?id="+encodeURIComponent(i.id)}))};
+      "url":SITE+i.sec+"/"+i.id+"/"}))};
 }
 function productLd(i){
   const priceOk=i.price&&i.price.value!=null;
@@ -755,7 +755,7 @@ function productLd(i){
     category:i.cat,
     description:i.desc||undefined,
     image:i.img?[i.img]:undefined,
-    url:SITE+"product.html?id="+encodeURIComponent(i.id)
+    url:SITE+i.sec+"/"+i.id+"/"
   };
   if(priceOk){
     o.offers={"@type":"Offer","price":i.price.value,"priceCurrency":i.price.cur,
