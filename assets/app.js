@@ -114,6 +114,18 @@ function slug(s){
     .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80);
 }
 
+function fromJson(r){
+  /* products.json carries one short-key object per row; map it back to the
+     column names toItem already reads, so there is one item shape in the app. */
+  return {
+    "Item Name":r.n||"", "Brand":r.b||"", "Category":r.c||"", "Subcategory":r.s||"",
+    "Image URL":r.i||"", "Seller Link":r.l||"", "Original Website URL":r.u||"",
+    "Seller Name":r.sn||"", "Seller Price":r.p||"", "Currency":r.pc||"",
+    "Stock Status":r.st||"", "Date Checked":r.ch||"", "Last Updated":r.ch||"",
+    "Brew Compatibility":r.br||"", "Brand Logo":r.bl||"", "Published":"yes"
+  };
+}
+
 function toItem(r){
   const col=k=>(r[k]||"").trim();
   const name=(r["Item Name"]||"").trim();
@@ -165,16 +177,32 @@ const FW = {
   async load(){
     if(this.ready)return this.ready;
     this.ready=(async()=>{
-      const res=await fetch(CSV_URL,{cache:"no-store"});
-      if(!res.ok)throw new Error("sheet "+res.status);
-      const rows=parseCsv(await res.text());
-      if(!rows.length)throw new Error("empty sheet");
-      const head=rows[0].map(h=>h.trim());
-      const items=[];
-      for(let i=1;i<rows.length;i++){
-        const o={};head.forEach((h,j)=>o[h]=rows[i][j]||"");
-        if(!o["Item Name"])continue;
-        items.push(toItem(o));
+      /* The catalogue is served from the site's own products.json, written by the
+         same Action that writes the pages. The sheet stays as a fallback only. */
+      let items=[];
+      this.source="sheet";
+      try{
+        const jr=await fetch("/products.json",{cache:"no-store"});
+        if(jr.ok){
+          const jd=await jr.json();
+          if(jd&&jd.rows&&jd.rows.length){
+            items=jd.rows.map(fromJson);
+            this.source="static";
+            this.generated=jd.generated||null;
+          }
+        }
+      }catch(e){}
+      if(!items.length){
+        const res=await fetch(CSV_URL,{cache:"no-store"});
+        if(!res.ok)throw new Error("sheet "+res.status);
+        const rows=parseCsv(await res.text());
+        if(!rows.length)throw new Error("empty sheet");
+        const head=rows[0].map(h=>h.trim());
+        for(let i=1;i<rows.length;i++){
+          const o={};head.forEach((h,j)=>o[h]=rows[i][j]||"");
+          if(!o["Item Name"])continue;
+          items.push(toItem(o));
+        }
       }
       this.items=items.filter(i=>!i.hidden);
       const tally={};
@@ -185,7 +213,7 @@ const FW = {
       /* rates: EUR-based, refreshed daily from the ECB by a GitHub Action.
          A currency with no rate stays null, so nothing is compared by accident. */
       try{
-        const rr=await fetch("rates.json",{cache:"no-store"});
+        const rr=await fetch("/rates.json",{cache:"no-store"});
         if(rr.ok){
           const rd=await rr.json();
           this.rates=rd.rates||{};
