@@ -511,7 +511,7 @@ function priceBand(i){
 }
 const BAND_LABEL={under25:"Under €25", "25to75":"€25–€75", over75:"Over €75"};
 
-async function ensureBrewersNav(){
+function ensureBrewersNav(){
   const HREF="category.html?c=brewers";
   document.querySelectorAll(".nav, .drawer nav").forEach(function(nav){
     if(nav.querySelector('a[href="'+HREF+'"]')) return;
@@ -529,7 +529,7 @@ async function ensureBrewersNav(){
   });
 }
 
-function pageCategory(){
+async function pageCategory(){
   const grid=document.querySelector("[data-grid]");
   const countEl=document.querySelector("[data-count]");
   const facets=document.querySelector("[data-facets]");
