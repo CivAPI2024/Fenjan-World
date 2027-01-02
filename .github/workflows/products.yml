@@ -48,5 +48,7 @@ jobs:
             echo "no changes"
           else
             git commit -m "products: regenerate static pages from the published sheet"
+            # a hand edit can land while this job runs; rebase rather than lose the work
+            git pull --rebase --autostash origin main
             git push
           fi
