@@ -55,6 +55,39 @@ def num(v):
         return None
 
 
+def load_rates(root):
+    """The same rates.json the browser uses, EUR-based, so the two cannot disagree."""
+    try:
+        with open(os.path.join(root, "rates.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        return (d.get("base") or "EUR"), (d.get("rates") or {})
+    except Exception:
+        return "EUR", {}
+
+
+def to_eur(value, cur, base, rates):
+    if value is None or not cur:
+        return None
+    if cur.upper() == base.upper():
+        return value
+    r = rates.get(cur.upper())
+    if not isinstance(r, (int, float)) or r <= 0:
+        return None
+    return value / r
+
+
+def eur_text(v):
+    """Identical to eurText() in assets/app.js, rounding included."""
+    if v is None:
+        return ""
+    if v < 10:
+        return "\u20ac%.2f" % v
+    n = int(v + 0.5)
+    if v < 1000:
+        return "\u20ac%d" % n
+    return "\u20ac{:,}".format(n)
+
+
 def load_rows():
     with urllib.request.urlopen(CSV_URL, timeout=60) as r:
         text = r.read().decode("utf-8", "replace")
@@ -68,7 +101,7 @@ def load_rows():
     return rows
 
 
-def build(row, pid, by_brand=None, by_sub=None):
+def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
     name = (row.get("Item Name") or "").strip()
     brand = (row.get("Brand") or "").strip()
     cat = (row.get("Category") or "").strip()
@@ -130,9 +163,13 @@ def build(row, pid, by_brand=None, by_sub=None):
             e((r.get("Brand") or "").strip()), e((r.get("Item Name") or "").strip()))
         for r in related)
 
-    price_line = money(price, cur) if (amount is not None and cur) else "Price at the seller"
+    eur = to_eur(amount, cur, rates_base, rates or {})
+    price_line = eur_text(eur) if eur is not None else "Price at the seller"
     price_alt = " ".join(x for x in [("Checked %s" % e(checked)) if checked else "",
                                       ("at %s" % e(seller)) if seller else ""] if x)
+    conv_note = ""
+    if eur is not None and cur and cur.upper() != rates_base.upper():
+        conv_note = '<p class="fine">Converted at today\u2019s rate. The seller charges in %s.</p>' % e(cur.upper())
     stock_badge = ""
     if availability == "https://schema.org/OutOfStock":
         stock_badge = '<span class="flag">Out of stock at the seller</span>'
@@ -178,6 +215,7 @@ def build(row, pid, by_brand=None, by_sub=None):
       <h1>%(name)s</h1>
       <div class="price">%(price_line)s</div>
       <div class="price-alt price-alt--lg">%(price_alt)s</div>
+      %(conv_note)s
       %(stock_badge)s
       <p class="pdp-actions">%(buy)s</p>
       %(checked_line)s
@@ -204,7 +242,7 @@ def build(row, pid, by_brand=None, by_sub=None):
            brandline=('<a class="brandline" href="/brands.html">%s</a>' % e(brand)) if brand else '<span class="brandline">Fenjan</span>',
            cat=e(cat or SECTION_LABEL[sec]), subs=(', ' + e(sub)) if sub else '', seller=e(seller or 'not recorded'),
            image=('<img src="%s" alt="%s" width="900" height="900" loading="eager" decoding="async">' % (e(img), e(name))) if img else '<span class="ph">%s</span>' % e(brand or name),
-           price_line=e(price_line), price_alt=e(price_alt), stock_badge=stock_badge, buy=buy, checked_line=checked_line,
+           price_line=price_line, price_alt=e(price_alt), conv_note=conv_note, stock_badge=stock_badge, buy=buy, checked_line=checked_line,
            related=('<div class="pdp-more"><h2>More like this</h2><div class="grid">%s</div></div>' % rel_html) if rel_html else "")
 
 
@@ -220,6 +258,7 @@ def main():
     keep = set()
     urls = []
     written = unchanged = 0
+    rates_base, rates_map = load_rates(root)
     by_brand = {}
     by_sub = {}
     for row in rows:
@@ -236,7 +275,7 @@ def main():
         n = seen.get(key, 0)
         seen[key] = n + 1
         pid = base if not n else "%s-%d" % (base, n + 1)
-        page = build(row, pid, by_brand, by_sub)
+        page = build(row, pid, by_brand, by_sub, rates_base, rates_map)
         path = os.path.join(root, sec, pid, "index.html")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if os.path.exists(path) and open(path, encoding="utf-8").read() == page:
