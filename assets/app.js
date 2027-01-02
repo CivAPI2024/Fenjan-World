@@ -690,6 +690,32 @@ async function pageCategory(){
 }
 
 
+
+/* ---------- new year strip: only until 15 January 2027 ---------- */
+const NY_KEY="fenjan:newyear-2027";
+const NY_UNTIL=new Date("2027-01-15T00:00:00");
+function newYear(){
+  if(Date.now()>=NY_UNTIL.getTime())return;          // expired: nothing is added at all
+  try{ if(localStorage.getItem(NY_KEY)==="off")return; }catch(e){}
+  const home=document.body.dataset.page==="home";
+  if(!home)return;
+  const strip=document.createElement("div");
+  strip.className="nystrip";
+  strip.innerHTML='<span class="ny-cup" aria-hidden="true">'
+    +'<svg viewBox="0 0 24 24"><path class="ny-steam" d="M9 7c1.6-1.2 1.6-2.6 0-3.8"/><path class="ny-steam ny-steam--2" d="M13 7c1.6-1.2 1.6-2.6 0-3.8"/>'
+    +'<path d="M4 11h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 12h2a2.5 2.5 0 0 1 0 5h-2"/></svg></span>'
+    +'<span class="ny-text">Happy 2027. Here&rsquo;s to better coffee this year.</span>'
+    +'<button class="ny-close" type="button" aria-label="Dismiss">&times;</button>';
+  document.body.insertBefore(strip, document.body.firstChild);
+  strip.querySelector(".ny-close").addEventListener("click",()=>{
+    strip.remove();
+    try{ localStorage.setItem(NY_KEY,"off"); }catch(e){}
+  });
+  // the shelf is worth pointing at while the catalogue is new
+  const h=[...document.querySelectorAll("h2")].find(el=>/^Added this week$/i.test(el.textContent.trim()));
+  if(h)h.textContent="New for 2027";
+}
+
 /* ---------- search engines: titles, canonicals, structured data ---------- */
 const SITE="https://fenjan.world/";
 function setMeta(o){
@@ -1080,6 +1106,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(page==="category")pageCategory();
   if(page==="product")pageProduct();
   if(page==="brands")pageBrands();
+  if(typeof newYear==="function")newYear();
   if(typeof markNav==="function")markNav();
   if(typeof seo==="function")seo();
   if(page==="brand")pageBrand();
