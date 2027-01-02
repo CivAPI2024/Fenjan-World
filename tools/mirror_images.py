@@ -74,6 +74,8 @@ def main():
             mapping = {}
     outdir = os.path.join(root, "images", "products")
     os.makedirs(outdir, exist_ok=True)
+    logodir = os.path.join(root, "images", "brands")
+    os.makedirs(logodir, exist_ok=True)
 
     made = skipped = failed = 0
     fails = {}
@@ -132,9 +134,67 @@ def main():
             else:
                 mapping[k] = "/images/products/" + fname
                 made += 1
+    # Brand marks are hotlinked from the same brand hosts, and a broken mark in a
+    # header is worse than a broken photo. Same treatment, smaller target.
+    logo_urls = {}
+    for row in rows:
+        raw = (row.get("bl") or "").strip()
+        if not raw or OURS in raw:
+            continue
+        k = key(raw)
+        if k in mapping:
+            continue
+        logo_urls.setdefault(k, row.get("b") or "brand")
+
+    def work_logo(item):
+        k, brand = item
+        try:
+            data, ctype = fetch(k)
+            ct = ctype.lower()
+            if "image" not in ct:
+                raise ValueError("content-type %s" % (ctype or "none"))
+            if len(data) < 200:
+                raise ValueError("only %d bytes" % len(data))
+            name = slug(brand) or "brand"
+            if "svg" in ct:
+                if b"<svg" not in data[:4000].lower():
+                    raise ValueError("not an svg")
+                fname = name + ".svg"
+                with open(os.path.join(logodir, fname), "wb") as fh:
+                    fh.write(data)
+            else:
+                im = Image.open(io.BytesIO(data))
+                im.load()
+                if im.width < 16 or im.height < 16:
+                    raise ValueError("too small %dx%d" % (im.width, im.height))
+                if im.mode in ("RGBA", "LA", "P"):
+                    im = im.convert("RGBA")
+                else:
+                    im = im.convert("RGB")
+                if max(im.size) > 512:
+                    im.thumbnail((256, 256), Image.LANCZOS)
+                fname = name + ".png"
+                im.save(os.path.join(logodir, fname), "PNG", optimize=True)
+            return (k, fname, urlparse(k).netloc, None)
+        except Exception as exc:
+            return (k, None, urlparse(k).netloc, str(exc))
+
+    logo_made = logo_failed = 0
+    if logo_urls:
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            for k, fname, host, err in pool.map(work_logo, list(logo_urls.items())):
+                if err:
+                    logo_failed += 1
+                    fails[host] = fails.get(host, 0) + 1
+                    print("logo failed %s (%s)" % (k, err))
+                else:
+                    mapping[k] = "/images/brands/" + fname
+                    logo_made += 1
+        print("logos: mirrored %d, failed %d" % (logo_made, logo_failed))
+
     with open(map_path, "w", encoding="utf-8") as f:
         json.dump(mapping, f, ensure_ascii=False, indent=0, sort_keys=True)
-    print("mirrored %d new, %d already had one, %d failed, map now %d" % (made, skipped, failed, len(mapping)))
+    print("photos: mirrored %d new, %d already had one, %d failed, map now %d" % (made, skipped, failed, len(mapping)))
     for host, count in sorted(fails.items(), key=lambda x: -x[1]):
         print("  failed %-34s %d" % (host, count))
     return 0
