@@ -534,9 +534,7 @@ function luxBand(){
   if(!strip||!shelf) return;
   var houses=LUX_HOUSES.filter(function(h){ return FW.brands && FW.brands.has(h); });
   strip.innerHTML=houses.map(function(h){
-    var logo=FW.brandLogo && FW.brandLogo.get(h);
-    return '<a href="brand.html?b='+encodeURIComponent(h)+'">'+
-      (logo?'<img src="'+esc(logo)+'" alt="'+esc(h)+'" loading="lazy">':'<span>'+esc(h)+'</span>')+'</a>';
+    return '<a href="brand.html?b='+encodeURIComponent(h)+'">'+esc(h)+'</a>';
   }).join("");
   var byUrl={};
   FW.items.forEach(function(i){ byUrl["/"+i.sec+"/"+i.id+"/"]=i; });
