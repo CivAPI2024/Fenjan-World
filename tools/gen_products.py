@@ -55,6 +55,25 @@ def row_slug(r):
     return slug((brand + "-" + name) if brand else name)
 
 
+def stub_page(pid, sec):
+    """A small redirect page for an address that moved to another section."""
+    to = "%s%s/%s/" % (SITE, sec, pid)
+    return """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moved \u2014 Fenjan World</title>
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="%(to)s">
+<meta http-equiv="refresh" content="0; url=%(to)s">
+<script>location.replace("%(to)s");</script>
+</head>
+<body>
+<p>This product has moved to <a href="%(to)s">%(to)s</a>.</p>
+</body>
+</html>""" % {"to": to}
+
+
 def num(v):
     try:
         return round(float(re.sub(r"[^0-9.]", "", v or "")), 2)
@@ -305,12 +324,49 @@ def main():
             page = os.path.join(full, "index.html")
             if not os.path.exists(page):
                 continue
+            try:
+                if 'http-equiv="refresh"' in open(page, encoding="utf-8").read():
+                    continue          # a redirect stub, not a product page
+            except Exception:
+                pass
             os.remove(page)
             try:
                 os.rmdir(full)
             except OSError:
                 pass
             pruned += 1
+    # An address that moved keeps working: a redirect stub at the old path.
+    by_pid = {}
+    for u in urls:
+        parts = u[len(SITE):].rstrip("/").split("/")
+        if len(parts) == 2:
+            by_pid[parts[1]] = parts[0]
+    moved = 0
+    try:
+        req = urllib.request.Request(SITE + "sitemap-products.xml", headers={"User-Agent": "fenjan-gen"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            old_urls = re.findall(r"<loc>([^<]+)</loc>", resp.read().decode("utf-8", "replace"))
+    except Exception as exc:
+        old_urls = []
+        print("redirect stubs: could not read the previous sitemap (%s)" % exc)
+    for u in old_urls:
+        rest = u.replace(SITE, "").strip("/")
+        if "/" not in rest:
+            continue
+        sec, pid = rest.split("/", 1)
+        if sec not in SECTIONS or (sec + "/" + pid) in keep:
+            continue
+        new_sec = by_pid.get(pid)
+        if not new_sec:
+            continue                  # the product left the catalogue: leave it alone
+        d = os.path.join(root, sec, pid)
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
+            f.write(stub_page(pid, new_sec))
+        moved += 1
+    if moved:
+        print("redirect stubs: %d" % moved)
+
     # id -> section, so the old product.html?id= address can redirect to the static page
     pmap = {}
     for u in urls:
