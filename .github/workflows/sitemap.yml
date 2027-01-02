@@ -1,0 +1,41 @@
+name: Refresh the sitemap
+
+# The catalogue changes most days, so the sitemap is rebuilt from the published
+# sheet rather than by hand. Runs every morning, and on demand from the Actions tab.
+on:
+  schedule:
+    - cron: "17 4 * * *"      # 04:17 UTC daily
+  workflow_dispatch:
+
+# The repository's own token is enough; no personal token is involved.
+permissions:
+  contents: write
+
+concurrency:
+  group: sitemap
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Regenerate the sitemap from the published sheet
+        run: python3 tools/gen_sitemap.py .
+
+      - name: Commit if anything changed
+        run: |
+          git config user.name  "fenjan sitemap"
+          git config user.email "actions@users.noreply.github.com"
+          git add sitemap.xml sitemap-pages.xml sitemap-brands.xml sitemap-products.xml
+          if git diff --cached --quiet; then
+            echo "sitemap unchanged"
+          else
+            git commit -m "sitemap: refresh from the published sheet"
+            git push
+          fi
