@@ -25,6 +25,12 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Pillow
+        run: pip install --quiet pillow
+
+      - name: Mirror product images from brand hosts
+        run: python3 tools/mirror_images.py .
+
       - name: Generate one page per published product
         run: |
           start=$(date +%s)
@@ -37,7 +43,7 @@ jobs:
         run: |
           git config user.name  "fenjan products"
           git config user.email "actions@users.noreply.github.com"
-          git add -A coffee tea machines cups sitemap-products.xml product-map.json products.json
+          git add -A coffee tea machines cups images/products image-map.json sitemap-products.xml product-map.json products.json
           if git diff --cached --quiet; then
             echo "no changes"
           else
