@@ -282,6 +282,7 @@ def main():
     seen = {}
     keep = set()
     urls = []
+    catalog = []
     written = unchanged = 0
     rates_base, rates_map = load_rates(root)
     by_brand = {}
@@ -309,6 +310,15 @@ def main():
             open(path, "w", encoding="utf-8").write(page)
             written += 1
         urls.append("%s%s/%s/" % (SITE, sec, pid))
+        catalog.append({
+            "n": name, "b": brand, "c": (row.get("Category") or "").strip(),
+            "s": (row.get("Subcategory") or "").strip(), "i": (row.get("Image URL") or "").strip(),
+            "l": (row.get("Seller Link") or "").strip(), "u": (row.get("Original Website URL") or "").strip(),
+            "sn": (row.get("Seller Name") or "").strip(), "p": (row.get("Seller Price") or "").strip(),
+            "pc": (row.get("Currency") or "").strip(), "st": (row.get("Stock Status") or "").strip(),
+            "ch": (row.get("Date Checked") or "").strip(), "br": (row.get("Brew Compatibility") or "").strip(),
+            "bl": (row.get("Brand Logo") or "").strip(),
+        })
         keep.add(sec + "/" + pid)
     pruned = 0
     for sec in SECTIONS:
@@ -376,6 +386,13 @@ def main():
     with open(os.path.join(root, "product-map.json"), "w", encoding="utf-8") as f:
         json.dump(pmap, f, separators=(",", ":"), sort_keys=True)
     print("product-map.json: %d entries" % len(pmap))
+
+    # The catalogue the site itself reads: one static file, no Google in the path.
+    cat_path = os.path.join(root, "products.json")
+    payload = {"v": 1, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "rows": catalog}
+    with open(cat_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+    print("products.json: %d rows, %d KB" % (len(catalog), os.path.getsize(cat_path) // 1024))
 
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
