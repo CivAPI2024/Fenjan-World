@@ -1,0 +1,759 @@
+/* Fenjan World — preview build, shared behaviour.
+   Reads the same published CSV as the live site, with the same parser. */
+
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQBgluOmVFwE7Qlfn6FsM8Ztusuifr41fRccscoH0CFmyDtU899A--DfH8SiNsStsA-fC2Mss-QEiwV/pub?output=csv";
+
+const SECTION_OF = {
+  "coffee":"coffee","tea":"tea","matcha":"tea","machines":"machines","brewers":"machines",
+  "brewing gear":"machines","drinkware":"cups","accessories":"cups","syrups & flavors":"coffee"
+};
+
+const SECTIONS = {
+  coffee:   {label:"Coffee",        blurb:"Beans, ground coffee, capsules and syrups from roasters around the world."},
+  tea:      {label:"Tea & matcha",  blurb:"Loose leaf, bags, matcha and hojicha, chosen for the cup rather than the shelf."},
+  machines: {label:"Machines",      blurb:"Espresso machines, brewers, grinders and kettles, from stovetop to bean-to-cup."},
+  cups:     {label:"Cups & tools",  blurb:"Cups, mugs, glasses, teapots, scales and the small tools that make a difference."},
+  gifts:    {label:"Gifts",         blurb:"Presents for someone who cares how their coffee and tea tastes."}
+};
+
+/* ---------- data ---------- */
+function parseCsv(text){
+  const rows=[];let row=[],field="",inQ=false;
+  const t=text.replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(inQ){
+      if(c==='"'){ if(t[i+1]==='"'){field+='"';i++;} else inQ=false; }
+      else field+=c;
+    }else{
+      if(c==='"')inQ=true;
+      else if(c===','){row.push(field);field="";}
+      else if(c==='\n'){row.push(field);rows.push(row);row=[];field="";}
+      else field+=c;
+    }
+  }
+  if(field.length||row.length){row.push(field);rows.push(row);}
+  return rows.filter(r=>r.some(v=>v.trim()!==""));
+}
+
+const SELLER_NAMES = {
+  "madeinliban.com":"Made in Liban","najjareshop.com":"Najjar Shop","coffeesouks.com":"Coffee Souks",
+  "abedtahan.com":"Abed Tahan","zarahome.com":"Zara Home","hermes.com":"Hermès","www2.hm.com":"H&M",
+  "hm.com":"H&M","arabica.ae":"Arabica","illy.com":"Illy","lavazza.com":"Lavazza","instagram.com":"Instagram",
+  "google.com":"Google listing","amazon.com":"Amazon","amazon.ae":"Amazon","noon.com":"Noon",
+  "lamarzocco.com":"La Marzocco","home.lamarzoccousa.com":"La Marzocco","bialetti.com":"Bialetti",
+  "bodum.com":"Bodum","loveramics.com":"Loveramics","fellowproducts.com":"Fellow","stagg.com":"Fellow",
+  "delonghi.com":"De'Longhi","breville.com":"Breville","sageappliances.com":"Sage","jura.com":"Jura",
+  "gaggia.com":"Gaggia","profitec.com":"Profitec","nuovasimonelli.it":"Nuova Simonelli","hario.com":"Hario",
+  "kitchenaid.com":"KitchenAid","twinings.com":"Twinings","lipton.com":"Lipton","tazo.com":"Tazo",
+  "yogitea.com":"Yogi Tea","teapigs.com":"Teapigs","fortnumandmason.com":"Fortnum & Mason",
+  "villeroy-boch.com":"Villeroy & Boch","gucci.com":"Gucci","kinto.co.jp":"Kinto","baratza.com":"Baratza"
+};
+
+function sellerOf(url,brand){
+  try{
+    const h=new URL(url).hostname.replace(/^www\d?\./,"").toLowerCase();
+    if(SELLER_NAMES[h])return {name:SELLER_NAMES[h],host:h};
+    // brand first: if the brand name appears in the host, the seller is the brand
+    const key=String(brand||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+    const hostKey=h.replace(/[^a-z0-9]/g,"");
+    if(key.length>3&&hostKey.includes(key))return {name:brand,host:h};
+    // otherwise the label before the TLD, never a "by." / "shop." style prefix
+    const labels=h.split(".");
+    const core=labels.length>2?labels[labels.length-2]:labels[0];
+    const name=core.replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+    return {name,host:h};
+  }catch(e){return {name:"the seller",host:""};}
+}
+
+const CURRENCY = [
+  [/HKD/i,"HKD"],[/\bUSD\b/i,"USD"],[/\bEUR\b/i,"EUR"],[/\bGBP\b/i,"GBP"],[/\bAED\b/i,"AED"],
+  [/kr\b/i,"kr"],[/£/,"£"],[/€/,"€"],[/\$/,"$"]
+];
+
+function parsePrice(raw){
+  const t=(raw||"").trim();
+  if(!t||/^(check source|reference only|—|-|n\/a)$/i.test(t))return null;
+  let cur="";
+  for(const [re,code] of CURRENCY){ if(re.test(t)){cur=code;break;} }
+  const nums=(t.match(/\d[\d.,]*/g)||[]).map(s=>parseFloat(s.replace(/,/g,""))).filter(n=>!isNaN(n));
+  if(!nums.length)return {raw:t,cur,value:null,low:null,high:null};
+  const value=nums.length===1?nums[0]:null;
+  return {raw:t,cur,value,low:Math.min(...nums),high:Math.max(...nums)};
+}
+
+function parseSize(name){
+  const m=(name||"").match(/(\d+(?:[.,]\d+)?)\s?(kg|g|ml|l|cl|oz|lb)\b/i);
+  if(!m)return null;
+  const n=parseFloat(m[1].replace(",","."));
+  const unit=m[2].toLowerCase();
+  let grams=null;
+  if(unit==="g")grams=n;
+  else if(unit==="kg")grams=n*1000;
+  else if(unit==="oz")grams=n*28.3495;
+  else if(unit==="lb")grams=n*453.592;
+  return {text:m[0].replace(/\s+/," "),grams};
+}
+
+function slug(s){
+  return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80);
+}
+
+function toItem(r){
+  const name=(r["Item Name"]||"").trim();
+  const brand=(r["Brand"]||"").trim();
+  const cat=(r["Category"]||"").trim();
+  const sec=SECTION_OF[cat.toLowerCase()]||"cups";
+  const url=(r["Original Website URL"]||"").trim();
+  const seller=sellerOf(url,brand);
+  const price=parsePrice(r["Reference Price"]);
+  const size=parseSize(name);
+  const stock=(r["Stock Status"]||"").trim();
+  const updated=(r["Last Updated"]||"").trim();
+  return {
+    id:slug(brand+"-"+name),
+    name, brand, cat,
+    sub:(r["Subcategory"]||"").trim(),
+    desc:(r["Suitable Description"]||"").trim(),
+    img:(r["Image URL"]||"").trim(),
+    url, seller:seller.name, host:seller.host,
+    price, size,
+    out:/out of stock/i.test(stock),
+    inStock:/^in stock$/i.test(stock),
+    updated,
+    brew:(r["Brew Compatibility"]||"").split("/").map(s=>s.trim()).filter(Boolean),
+    sec
+  };
+}
+
+function fmtDate(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso))return "";
+  const d=new Date(iso+"T12:00:00");
+  return d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+}
+
+const FW = {
+  items:[], byId:new Map(), brands:new Map(), ready:null,
+  async load(){
+    if(this.ready)return this.ready;
+    this.ready=(async()=>{
+      const res=await fetch(CSV_URL,{cache:"no-store"});
+      if(!res.ok)throw new Error("sheet "+res.status);
+      const rows=parseCsv(await res.text());
+      if(!rows.length)throw new Error("empty sheet");
+      const head=rows[0].map(h=>h.trim());
+      const items=[];
+      for(let i=1;i<rows.length;i++){
+        const o={};head.forEach((h,j)=>o[h]=rows[i][j]||"");
+        if(!o["Item Name"])continue;
+        items.push(toItem(o));
+      }
+      this.items=items;
+      this.byId=new Map(items.map(i=>[i.id,i]));
+      const bm=new Map();
+      items.forEach(i=>{ if(!i.brand)return; if(!bm.has(i.brand))bm.set(i.brand,[]); bm.get(i.brand).push(i); });
+      this.brands=bm;
+      return items;
+    })();
+    return this.ready;
+  }
+};
+
+/* ---------- saved ---------- */
+const SAVED_KEY="fenjan:saved";
+function savedIds(){
+  try{return JSON.parse(localStorage.getItem(SAVED_KEY)||"[]");}catch(e){return [];}
+}
+function isSaved(id){return savedIds().includes(id);}
+function toggleSaved(id){
+  const s=savedIds();
+  const i=s.indexOf(id);
+  if(i>=0)s.splice(i,1); else s.push(id);
+  try{localStorage.setItem(SAVED_KEY,JSON.stringify(s));}catch(e){}
+  paintSavedCount();
+  return i<0;
+}
+function paintSavedCount(){
+  const n=savedIds().length;
+  document.querySelectorAll("[data-saved-count]").forEach(el=>{el.textContent=n?`(${n})`:"";});
+}
+
+/* ---------- markup helpers ---------- */
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function cardHTML(i){
+  const saved=isSaved(i.id);
+  const priceLine=i.price?`<span class="price">${esc(i.price.raw)}</span>`:"";
+  const img=i.img
+    ? `<img src="${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:this.alt}))">`
+    : `<span class="ph">${esc(i.brand||"Fenjan")}</span>`;
+  return `<article class="card">
+  <a class="hit" href="product.html?id=${encodeURIComponent(i.id)}" aria-label="${esc(i.name)}${i.brand?" by "+esc(i.brand):""}"></a>
+  <div class="media">${img}${i.out?'<span class="flag">Out of stock</span>':""}
+    <button class="save" type="button" data-save="${esc(i.id)}" aria-pressed="${saved}" aria-label="Save ${esc(i.name)}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-7-9.3A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.7C19 15.65 12 20 12 20z"/></svg>
+    </button>
+  </div>
+  <div class="body">
+    <div class="brow"><span class="brand">${esc(i.brand)}</span><span class="sub">${esc(i.sub)}</span></div>
+    <h3>${esc(i.name)}</h3>
+    ${i.size?`<span class="size">${esc(i.size.text)}</span>`:""}
+    <div class="foot">${priceLine}<span class="go">View</span></div>
+  </div>
+</article>`;
+}
+
+function skeletonGrid(n){
+  let out="";
+  for(let k=0;k<n;k++)out+=`<div class="skel"><div class="b m"></div><div class="b l s"></div><div class="b l m2"></div><div class="b l s"></div></div>`;
+  return out;
+}
+
+function emptyState({title,body,links=[],cta=null}){
+  return `<div class="state">
+    <h2>${esc(title)}</h2>
+    <p>${esc(body)}</p>
+    ${cta?`<a class="btn btn--solid" href="${cta.href}">${esc(cta.label)}</a>`:""}
+    ${links.length?`<ul>${links.map(l=>`<li><a href="${l.href}">${esc(l.label)}</a></li>`).join("")}</ul>`:""}
+  </div>`;
+}
+
+function bindSaves(root=document){
+  root.querySelectorAll("[data-save]").forEach(b=>{
+    b.addEventListener("click",e=>{
+      e.preventDefault();e.stopPropagation();
+      const on=toggleSaved(b.dataset.save);
+      b.setAttribute("aria-pressed",on?"true":"false");
+    });
+  });
+}
+
+/* ---------- header behaviour ---------- */
+function initHeader(){
+  paintSavedCount();
+  const st=document.querySelector("[data-search-toggle]");
+  const hdr=document.querySelector(".hdr");
+  const si=document.querySelector("[data-search-input]");
+  if(st&&hdr&&si){
+    st.addEventListener("click",()=>{
+      const open=hdr.dataset.s!=="1";
+      hdr.dataset.s=open?"1":"0";
+      st.setAttribute("aria-expanded",open?"true":"false");
+      if(open)si.focus();
+    });
+  }
+  const menu=document.querySelector("[data-menu]");
+  const drawer=document.querySelector("[data-drawer]");
+  if(menu&&drawer){
+    const open=v=>{drawer.dataset.open=v?"1":"0";document.body.style.overflow=v?"hidden":"";};
+    menu.addEventListener("click",()=>open(true));
+    drawer.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>open(false)));
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")open(false);});
+  }
+  const input=document.querySelector("[data-search-input]");
+  const box=document.querySelector("[data-suggest]");
+  if(input&&box){
+    let timer=null;
+    const close=()=>{box.dataset.open="0";};
+    input.addEventListener("input",()=>{
+      clearTimeout(timer);
+      const q=input.value.trim();
+      if(q.length<2){close();return;}
+      timer=setTimeout(async()=>{
+        await FW.load();
+        const hits=FW.search(q,6);
+        if(!hits.length){
+          box.innerHTML=`<div class="s-none">No products match “${esc(q)}”. <a href="category.html">Browse the categories</a>.</div>`;
+        }else{
+          box.innerHTML=hits.map(i=>`<a href="product.html?id=${encodeURIComponent(i.id)}"><span class="s-brand">${esc(i.brand)}</span><span class="s-name">${esc(i.name)}</span></a>`).join("");
+        }
+        box.dataset.open="1";
+      },140);
+    });
+    input.addEventListener("keydown",e=>{
+      if(e.key==="Enter"){e.preventDefault();location.href="category.html?q="+encodeURIComponent(input.value.trim());}
+      if(e.key==="Escape")close();
+    });
+    document.addEventListener("click",e=>{ if(!box.contains(e.target)&&e.target!==input)close(); });
+  }
+}
+
+/* tolerant search: substring, then word-prefix, then edit distance <=2 on tokens */
+function lev(a,b){
+  if(Math.abs(a.length-b.length)>2)return 3;
+  const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);
+  for(let j=1;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[m][n];
+}
+FW.search=function(q,limit=40){
+  const t=q.toLowerCase().trim();
+  if(!t)return [];
+  const scored=[];
+  for(const i of this.items){
+    const hay=(i.name+" "+i.brand+" "+i.sub+" "+i.cat).toLowerCase();
+    let score=0;
+    if(hay.includes(t))score=100-Math.min(40,hay.indexOf(t));
+    else{
+      const toks=t.split(/\s+/).filter(Boolean);
+      const words=(i.name+" "+i.brand).toLowerCase().split(/\s+/);
+      const hit=toks.every(tk=>words.some(w=>w.startsWith(tk)||lev(w,tk)<=2));
+      if(hit)score=40;
+    }
+    if(score)scored.push([score,i]);
+  }
+  return scored.sort((a,b)=>b[0]-a[0]).map(x=>x[1]).slice(0,limit);
+};
+
+/* ---------- page: home ---------- */
+async function pageHome(){
+  const grid=document.querySelector("[data-new]");
+  const strip=document.querySelector("[data-brands]");
+  const tiles=document.querySelector("[data-tiles]");
+  if(grid)grid.innerHTML=skeletonGrid(4);
+  try{
+    await FW.load();
+  }catch(e){
+    if(grid)grid.innerHTML=emptyState({title:"The catalogue did not load",body:"The product list is a live file and it did not answer just now. Reload the page, or browse the categories.",cta:{href:"category.html?c=coffee",label:"Try a category"}});
+    return;
+  }
+  document.querySelectorAll("[data-count-all]").forEach(el=>el.textContent=FW.items.length);
+  document.querySelectorAll("[data-count-brands]").forEach(el=>el.textContent=FW.brands.size);
+
+  if(tiles){
+    tiles.innerHTML=["coffee","tea","machines","cups"].map(k=>{
+      const n=FW.items.filter(i=>i.sec===k).length;
+      return `<a class="tile" href="category.html?c=${k}">${glyph(k)}<div><b>${SECTIONS[k].label}</b><span>${n} products</span></div></a>`;
+    }).join("");
+  }
+  if(grid){
+    const picks=FW.items.filter(i=>i.img).slice(0,4);
+    const fill=FW.items.filter(i=>!i.img).slice(0,4-picks.length);
+    const four=picks.concat(fill);
+    grid.innerHTML=four.map(cardHTML).join("");
+    bindSaves(grid);
+  }
+  if(strip){
+    const withLogos=[...FW.brands.keys()].filter(b=>LOGO_BRANDS.includes(b)).slice(0,12);
+    const rest=[...FW.brands.keys()].filter(b=>!LOGO_BRANDS.includes(b)).slice(0,12-withLogos.length);
+    strip.innerHTML=withLogos.concat(rest).map(b=>{
+      const logo=typeof LOGOS!=="undefined"?LOGOS[b]:null;
+      return `<a href="brand.html?b=${encodeURIComponent(b)}">${logo?`<img src="${logo.icon}" alt="${esc(b)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))">`:`<span>${esc(b)}</span>`}</a>`;
+    }).join("");
+  }
+}
+
+function glyph(k){
+  const p={
+    coffee:'<path d="M4 8h11v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M15 9h2.5a2.5 2.5 0 0 1 0 5H15"/><path d="M7 4.5c.8-.8.8-1.6 0-2.4"/><path d="M11 4.5c.8-.8.8-1.6 0-2.4"/>',
+    tea:'<path d="M6 9h12v4a6 6 0 0 1-6 6 6 6 0 0 1-6-6z"/><path d="M18 10h2a2 2 0 0 1 0 4h-2"/><path d="M9 6c1.2-.8 1.2-1.8 0-2.6"/><path d="M13 6c1.2-.8 1.2-1.8 0-2.6"/>',
+    machines:'<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 6V4h8v2"/><path d="M8 13h8"/><circle cx="12" cy="10" r="1.4"/>',
+    cups:'<path d="M5 7h10l-1 12H6z"/><path d="M15 9h3a3 3 0 0 1 0 6h-3"/><path d="M7 4h6"/>'
+  }[k];
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+}
+
+/* ---------- page: category ---------- */
+const PAGE_SIZE=24;
+
+function readState(){
+  const p=new URLSearchParams(location.search);
+  const multi=k=>p.getAll(k).filter(Boolean);
+  return {
+    c:p.get("c")||"",
+    q:p.get("q")||"",
+    types:multi("type"),
+    brands:multi("brand"),
+    price:p.get("price")||"",
+    sort:p.get("sort")||"featured",
+    shown:parseInt(p.get("shown")||"",10)||PAGE_SIZE
+  };
+}
+function writeState(s,replace){
+  const p=new URLSearchParams();
+  if(s.c)p.set("c",s.c);
+  if(s.q)p.set("q",s.q);
+  s.types.forEach(t=>p.append("type",t));
+  s.brands.forEach(b=>p.append("brand",b));
+  if(s.price)p.set("price",s.price);
+  if(s.sort&&s.sort!=="featured")p.set("sort",s.sort);
+  if(s.shown&&s.shown!==PAGE_SIZE)p.set("shown",String(s.shown));
+  const url=location.pathname+(p.toString()?"?"+p.toString():"");
+  history[replace?"replaceState":"pushState"]({}, "", url);
+}
+
+function priceBand(i){
+  const p=i.price;
+  if(!p||p.value==null)return "";
+  const v=p.value;
+  const cur=p.cur;
+  if(cur!=="$"&&cur!=="USD")return "";
+  if(v<25)return "under25";
+  if(v<=75)return "25to75";
+  return "over75";
+}
+
+async function pageCategory(){
+  const grid=document.querySelector("[data-grid]");
+  const countEl=document.querySelector("[data-count]");
+  const facets=document.querySelector("[data-facets]");
+  const sortEl=document.querySelector("[data-sort]");
+  const chipsEl=document.querySelector("[data-chips]");
+  const moreEl=document.querySelector("[data-more]");
+  const titleEl=document.querySelector("[data-title]");
+  const blurbEl=document.querySelector("[data-blurb]");
+  const crumbEl=document.querySelector("[data-crumb]");
+  const head=document.querySelector("[data-head]");
+  let s=readState();
+
+  if(grid)grid.innerHTML=skeletonGrid(8);
+  try{ await FW.load(); }
+  catch(e){
+    if(grid)grid.innerHTML=emptyState({title:"The catalogue did not load",body:"The product list is a live file and it did not answer just now. Please reload, or browse the categories.",links:[{href:"index.html",label:"Home"}]});
+    return;
+  }
+
+  if(sortEl)sortEl.value=s.sort;
+
+  function pool(){
+    let base=FW.items.slice();
+    if(s.q){ base=FW.search(s.q,400); }
+    else if(s.c&&s.c!=="gifts"){ base=base.filter(i=>i.sec===s.c); }
+    else if(s.c==="gifts"){ base=base.filter(i=>priceBand(i)!==""||/gift/i.test(i.name+" "+i.sub)); }
+    return base;
+  }
+
+  function renderHead(){
+    const label=s.q?`Results for “${s.q}”`:s.c?SECTIONS[s.c].label:"All products";
+    if(titleEl)titleEl.textContent=label;
+    if(blurbEl)blurbEl.textContent=s.q?"Matches across every category, brands and product names.":(s.c?SECTIONS[s.c].blurb:"Every product in the catalogue.");
+    if(crumbEl)crumbEl.innerHTML=`<a href="index.html">Home</a><span>/</span><span>${esc(label)}</span>`;
+    document.title=`${label} — Fenjan World`;
+    if(head&&s.c&&SECTIONS[s.c]){document.querySelectorAll(".nav a").forEach(a=>{ if(a.getAttribute("href")==="category.html?c="+s.c)a.setAttribute("aria-current","page"); });}
+  }
+
+  function apply(){
+    const base=pool();
+    let rows=base.filter(i=>{
+      if(s.types.length&&!s.types.includes(i.sub))return false;
+      if(s.brands.length&&!s.brands.includes(i.brand))return false;
+      if(s.price&&priceBand(i)!==s.price)return false;
+      return true;
+    });
+    const by={
+      featured:(a,b)=>base.indexOf(a)-base.indexOf(b),
+      "price-asc":(a,b)=>(a.price&&a.price.value!=null?a.price.value:1e9)-(b.price&&b.price.value!=null?b.price.value:1e9),
+      "price-desc":(a,b)=>(b.price&&b.price.value!=null?b.price.value:-1)-(a.price&&a.price.value!=null?a.price.value:-1),
+      az:(a,b)=>a.name.localeCompare(b.name),
+      brand:(a,b)=>a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name)
+    };
+    if(by[s.sort])rows=rows.slice().sort(by[s.sort]);
+    // in-stock first, in every sort order: a stable second pass, nothing hidden
+    rows=rows.slice().sort((x,y)=>(x.out?1:0)-(y.out?1:0));
+
+    if(countEl)countEl.innerHTML=`<b>${rows.length}</b> ${rows.length===1?"product":"products"}`;
+    if(grid){
+      if(!rows.length){
+        grid.innerHTML=emptyState({
+          title:s.q?"Nothing matches that search":"No products match these filters",
+          body:s.q?"Try a brand, a drink or a shorter word. Or start from a category.":"Clear a filter or two, or start again from a category.",
+          cta:{href:s.q?"category.html":"category.html?c="+(s.c||"coffee"),label:s.q?"Browse the catalogue":"See all products"},
+          links:[{href:"category.html?c=coffee",label:"Coffee"},{href:"category.html?c=tea",label:"Tea & matcha"},{href:"category.html?c=machines",label:"Machines"},{href:"category.html?c=cups",label:"Cups & tools"}]
+        });
+      }else{
+        grid.innerHTML=rows.slice(0,s.shown).map(cardHTML).join("");
+        bindSaves(grid);
+      }
+    }
+    if(moreEl){
+      if(rows.length>s.shown){
+        moreEl.innerHTML=`<button class="btn btn--ghost" type="button">Load more <span style="color:var(--mute)">(${rows.length-s.shown})</span></button>`;
+        moreEl.querySelector("button").addEventListener("click",()=>{s.shown+=PAGE_SIZE;writeState(s,true);apply();});
+      }else moreEl.innerHTML="";
+    }
+    if(chipsEl){
+      const chips=[];
+      s.types.forEach(t=>chips.push({k:"type",v:t,label:t}));
+      s.brands.forEach(b=>chips.push({k:"brand",v:b,label:b}));
+      if(s.price)chips.push({k:"price",v:s.price,label:({under25:"Under $25","25to75":"$25–$75",over75:"Over $75"})[s.price]||s.price});
+      if(s.q)chips.push({k:"q",v:s.q,label:"“"+s.q+"”"});
+      chipsEl.innerHTML=chips.length
+        ? chips.map(c=>`<button class="chip" type="button" aria-pressed="true" data-chip="${c.k}" data-v="${esc(c.v)}">${esc(c.label)} <span class="x">✕</span></button>`).join("")
+          + `<button class="chip" type="button" data-clear="1">Clear all</button>`
+        : "";
+      chipsEl.querySelectorAll("[data-chip]").forEach(b=>b.addEventListener("click",()=>{
+        const k=b.dataset.chip,v=b.dataset.v;
+        if(k==="type")s.types=s.types.filter(x=>x!==v);
+        if(k==="brand")s.brands=s.brands.filter(x=>x!==v);
+        if(k==="price")s.price="";
+        if(k==="q")s.q="";
+        s.shown=PAGE_SIZE;writeState(s,true);renderAll();
+      }));
+      const cl=chipsEl.querySelector("[data-clear]");
+      if(cl)cl.addEventListener("click",()=>{s={c:s.c,q:"",types:[],brands:[],price:"",sort:s.sort,shown:PAGE_SIZE};writeState(s,true);renderAll();});
+    }
+    if(facets)renderFacets();
+    const apBtn=document.querySelector("[data-apply]");
+    if(apBtn)apBtn.textContent=`Show ${rows.length} ${rows.length===1?"product":"products"}`;
+  }
+
+  function renderFacets(){
+    if(!facets)return;
+    const base=pool();
+    const tally=(key)=>base.reduce((m,i)=>{const v=i[key];if(v)m.set(v,(m.get(v)||0)+1);return m;},new Map());
+    const types=[...tally("sub").entries()].sort((a,b)=>b[1]-a[1]);
+    const brands=[...tally("brand").entries()].sort((a,b)=>b[1]-a[1]);
+    const bands=new Map();
+    base.forEach(i=>{const b=priceBand(i);if(b)bands.set(b,(bands.get(b)||0)+1);});
+    const hasPrice=[...bands.values()].reduce((a,b)=>a+b,0)>0;
+    const originCount=0, shipsCount=0; /* no columns yet */
+    facets.innerHTML=`
+      <h2>Filters <button class="clear" type="button" data-clear="1">Clear all</button></h2>
+      <div class="fgroup">
+        <h3>Type</h3>
+        ${types.map(([t,n])=>`<label class="fopt"><input type="checkbox" data-f="type" value="${esc(t)}" ${s.types.includes(t)?"checked":""}><span>${esc(t)}</span><span class="n">${n}</span></label>`).join("")}
+      </div>
+      <div class="fgroup">
+        <h3>Brand</h3>
+        ${brands.slice(0,14).map(([b,n])=>`<label class="fopt"><input type="checkbox" data-f="brand" value="${esc(b)}" ${s.brands.includes(b)?"checked":""}><span>${esc(b)}</span><span class="n">${n}</span></label>`).join("")}
+      </div>
+      ${hasPrice?`<div class="fgroup"><h3>Price</h3>
+        ${[["under25","Under $25"],["25to75","$25–$75"],["over75","Over $75"]].map(([k,l])=>
+          `<label class="fopt"><input type="radio" name="price" data-f="price" value="${k}" ${s.price===k?"checked":""}><span>${l}</span><span class="n">${bands.get(k)||0}</span></label>`).join("")}
+      </div>`:""}
+      ${originCount?`<div class="fgroup"><h3>Origin</h3></div>`:""}
+      ${shipsCount?`<div class="fgroup"><h3>Ships to</h3></div>`:""}
+      <div class="fgroup apply"><button class="btn btn--solid" type="button" data-apply>Show products</button></div>`;
+    facets.querySelectorAll("[data-f]").forEach(el=>el.addEventListener("change",()=>{
+      const k=el.dataset.f,v=el.value;
+      if(k==="type"||k==="brand"){
+        const arr=k==="type"?s.types:s.brands;
+        const i=arr.indexOf(v);
+        if(el.checked){if(i<0)arr.push(v);}else if(i>=0)arr.splice(i,1);
+      }
+      if(k==="price")s.price=el.checked?v:"";
+      s.shown=PAGE_SIZE;writeState(s,true);apply();
+    }));
+    const ap=facets.querySelector("[data-apply]");
+    if(ap)ap.addEventListener("click",()=>{facets.dataset.open="0";});
+    const cl=facets.querySelector("[data-clear]");
+    if(cl)cl.addEventListener("click",()=>{s={c:s.c,q:"",types:[],brands:[],price:"",sort:s.sort,shown:PAGE_SIZE};writeState(s,true);renderAll();});
+  }
+
+  function renderAll(){ renderHead(); apply(); }
+  renderAll();
+
+  if(sortEl)sortEl.addEventListener("change",()=>{s.sort=sortEl.value;s.shown=PAGE_SIZE;writeState(s,true);apply();});
+
+  const openBtn=document.querySelector("[data-open-filters]");
+  const closeBtn=document.querySelector("[data-close-filters]");
+  if(openBtn&&facets)openBtn.addEventListener("click",()=>facets.dataset.open="1");
+  if(closeBtn&&facets)closeBtn.addEventListener("click",()=>facets.dataset.open="0");
+  window.addEventListener("popstate",()=>{s=readState();if(sortEl)sortEl.value=s.sort;renderAll();});
+}
+
+/* ---------- page: product ---------- */
+async function pageProduct(){
+  const root=document.querySelector("[data-pdp]");
+  const id=new URLSearchParams(location.search).get("id")||"";
+  if(root)root.innerHTML=`<div class="gallery"><div class="skel"><div class="b m"></div></div></div><div class="pinfo"><div class="b l s"></div><h1 style="margin-top:14px">Loading the product…</h1></div>`;
+  try{ await FW.load(); }
+  catch(e){
+    if(root)root.innerHTML=emptyState({title:"The catalogue did not load",body:"The product list is a live file and it did not answer just now. Reload the page and try again.",cta:{href:"index.html",label:"Back to the home page"}});
+    return;
+  }
+  const i=FW.byId.get(id);
+  if(!i){
+    document.title="Product not found — Fenjan World";
+    const wrap=document.querySelector("[data-pdp-wrap]")||root;
+    if(wrap)wrap.innerHTML=emptyState({
+      title:"That product is not here",
+      body:"The link may be old, or the product may have been removed from the catalogue. Everything else is still in place.",
+      cta:{href:"category.html",label:"Browse the catalogue"},
+      links:[{href:"index.html",label:"Home"},{href:"brands.html",label:"Brands"},{href:"category.html?c=coffee",label:"Coffee"}]
+    });
+    return;
+  }
+  document.title=`${i.name} — ${i.brand} — Fenjan World`;
+  document.querySelectorAll("[data-crumb]").forEach(el=>el.innerHTML=`<a href="index.html">Home</a><span>/</span><a href="category.html?c=${i.sec}">${esc(SECTIONS[i.sec].label)}</a><span>/</span><span>${esc(i.name)}</span>`);
+  const per100=(i.price&&i.price.value!=null&&i.size&&i.size.grams&&i.price.cur)
+    ? `About ${(i.price.value/(i.size.grams/100)).toFixed(2).replace(/\.00$/,"")} ${i.price.cur} per 100 g`
+    : "";
+  const media=i.img
+    ? `<div class="main"><img src="${esc(i.img)}" alt="${esc(i.name)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:'${esc(i.brand).replace(/'/g,"")}'}))"></div>`
+    : `<div class="main logoonly">${(typeof LOGOS!=="undefined"&&LOGOS[i.brand])?`<img class="blogo" src="${LOGOS[i.brand].icon}" alt="${esc(i.brand)}">`:`<span class="ph">${esc(i.brand||"Fenjan")}</span>`}</div>`;
+  const details=[
+    i.size?["Size",i.size.text]:null,
+    i.sub?["Type",i.sub]:null,
+    i.brew.length?["Brew method",i.brew.join(", ")]:null,
+    i.cat?["Category",i.cat]:null,
+    i.out?["Availability","Out of stock at the seller"]:null
+  ].filter(Boolean);
+  const sellers=i.url?`<div class="sellers">
+    <h2>Sellers</h2>
+    <table>
+      <thead><tr><th>Seller</th><th>Price</th><th>Link</th></tr></thead>
+      <tbody><tr>
+        <td>${esc(i.seller)}</td>
+        <td>${i.price?esc(i.price.raw):`<span style="color:var(--mute)">Not published</span>`}</td>
+        <td><a class="sellerlink" href="${esc(i.url)}" target="_blank" rel="noopener">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></td>
+      </tr></tbody>
+    </table>
+  </div>`:"";
+  const similar=FW.items.filter(x=>x.sec===i.sec&&x.id!==i.id&&(x.sub===i.sub||x.brand===i.brand)).slice(0,4);
+  root.innerHTML=`
+  <div class="gallery">
+    ${media}
+    <div class="thumbs">${i.img?`<button type="button" aria-pressed="true"><img src="${esc(i.img)}" alt=""></button>`:""}</div>
+  </div>
+  <div class="pinfo">
+    <span class="brandline"><a href="brand.html?b=${encodeURIComponent(i.brand)}">${esc(i.brand)}</a></span>
+    <h1>${esc(i.name)}</h1>
+    ${i.size?`<p class="size">${esc(i.size.text)}</p>`:""}
+    <div class="pricebox">
+      ${i.price?`<div class="price">${esc(i.price.raw)}</div>`:`<div class="price" style="font-size:16px;color:var(--mute);font-weight:500">The seller lists the price on its own page</div>`}
+      ${per100?`<div class="per">${esc(per100)} · approximate, from the reference price</div>`:""}
+      ${i.updated?`<div class="checked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Price checked ${esc(fmtDate(i.updated))}</div>`:""}
+    </div>
+    <div class="actions">
+      ${i.url?`<a class="btn btn--solid" href="${esc(i.url)}" target="_blank" rel="noopener">Buy at ${esc(i.seller)}</a>`:""}
+      <button class="btn btn--ghost" type="button" data-save="${esc(i.id)}" aria-pressed="${isSaved(i.id)}">${isSaved(i.id)?"Saved":"Save"}</button>
+    </div>
+    ${details.length?`<div class="details"><h2>Details</h2><dl>${details.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>`:""}
+    ${i.desc?`<p class="desc">${esc(i.desc)}</p>`:""}
+    ${sellers}
+  </div>`;
+  bindSaves(root);
+  const saveBtn=root.querySelector("[data-save]");
+  if(saveBtn)saveBtn.addEventListener("click",()=>{saveBtn.textContent=saveBtn.getAttribute("aria-pressed")==="true"?"Saved":"Save";});
+  const sim=document.querySelector("[data-similar]");
+  if(sim)sim.innerHTML=similar.map(cardHTML).join("");
+  bindSaves(document);
+}
+
+/* ---------- page: brands ---------- */
+async function pageBrands(){
+  const list=document.querySelector("[data-bloglist]");
+  if(list)list.innerHTML=skeletonGrid(4);
+  try{ await FW.load(); }catch(e){ if(list)list.innerHTML=emptyState({title:"The catalogue did not load",body:"The product list did not answer just now. Reload the page."}); return; }
+  const names=[...FW.brands.keys()].sort((a,b)=>a.localeCompare(b));
+  const initial=n=>{const c=n[0].toUpperCase();return /[A-Z]/.test(c)?c:"#";};
+  const letters=[...new Set(names.map(initial))];
+  const az=document.querySelector("[data-az]");
+  const order=["#"].concat("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""));
+  if(az)az.innerHTML=order.map(L=>letters.includes(L)?`<a href="#l-${L==="#"?"num":L}">${L}</a>`:`<a aria-disabled="true">${L}</a>`).join("");
+  if(list){
+    let html="",cur="";
+    names.forEach(n=>{
+      const L=initial(n);
+      if(L!==cur){cur=L;html+=`<div id="l-${L==="#"?"num":L}" style="padding-top:22px"><span class="eyebrow">${L}</span></div>`;}
+      const n2=FW.brands.get(n).length;
+      html+=`<a class="brow2" href="brand.html?b=${encodeURIComponent(n)}"><span class="l">${esc(L)}</span><span class="n">${esc(n)}<span>${n2} ${n2===1?"product":"products"}</span></span><span class="c">View →</span></a>`;
+    });
+    list.innerHTML=html;
+  }
+  document.querySelectorAll("[data-brandcount]").forEach(el=>el.textContent=names.length);
+}
+
+/* ---------- page: brand ---------- */
+async function pageBrand(){
+  const name=new URLSearchParams(location.search).get("b")||"";
+  const grid=document.querySelector("[data-grid]");
+  const hero=document.querySelector("[data-brand-hero]");
+  if(grid)grid.innerHTML=skeletonGrid(4);
+  try{ await FW.load(); }catch(e){ if(grid)grid.innerHTML=emptyState({title:"The catalogue did not load",body:"Reload the page and try again."}); return; }
+  const items=FW.brands.get(name)||[];
+  if(!items.length){
+    document.title="Brand not found — Fenjan World";
+    if(hero)hero.innerHTML=`<div></div><div><h1>We do not list that brand</h1><p>It may be spelled differently, or it may not be in the catalogue yet.</p><p style="margin-top:14px"><a class="btn btn--solid" href="brands.html">All brands</a></p></div>`;
+    if(grid)grid.innerHTML="";
+    return;
+  }
+  document.title=`${name} — Fenjan World`;
+  document.querySelectorAll("[data-crumb]").forEach(el=>el.innerHTML=`<a href="index.html">Home</a><span>/</span><a href="brands.html">Brands</a><span>/</span><span>${esc(name)}</span>`);
+  const logo=typeof LOGOS!=="undefined"?LOGOS[name]:null;
+  const secs=[...new Set(items.map(i=>i.sec))].map(k=>SECTIONS[k].label);
+  if(hero)hero.innerHTML=`
+    <div class="logo">${logo?`<img src="${logo.icon}" alt="${esc(name)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))">`:`<span>${esc(name)}</span>`}</div>
+    <div>
+      <span class="eyebrow">${items.length} ${items.length===1?"product":"products"}</span>
+      <h1>${esc(name)}</h1>
+      <p>Everything we list from ${esc(name)}, in ${secs.join(" and ")}. Prices and links come from the seller.</p>
+    </div>`;
+  if(grid){grid.innerHTML=items.map(cardHTML).join("");bindSaves(grid);}
+}
+
+/* ---------- page: saved ---------- */
+async function pageSaved(){
+  const grid=document.querySelector("[data-grid]");
+  const empty=document.querySelector("[data-empty]");
+  try{ await FW.load(); }catch(e){ if(grid)grid.innerHTML=emptyState({title:"The catalogue did not load",body:"Reload the page and try again."}); return; }
+  const ids=savedIds();
+  const items=ids.map(id=>FW.byId.get(id)).filter(Boolean);
+  if(!items.length){
+    if(grid)grid.innerHTML="";
+    if(empty)empty.innerHTML=emptyState({title:"Nothing saved yet",body:"Tap the heart on any product to keep it here. Saved items stay on this device, with no account needed.",cta:{href:"category.html?c=coffee",label:"Start with coffee"}});
+    return;
+  }
+  if(empty)empty.innerHTML="";
+  if(grid){grid.innerHTML=items.map(cardHTML).join("");bindSaves(grid);}
+  document.querySelectorAll("[data-savedn]").forEach(el=>el.textContent=items.length);
+}
+
+/* ---------- page: quiz ---------- */
+const QUIZ=[
+  {k:"drink",q:"What is in your cup?",opts:[["Coffee","Espresso, filter, or something milky"],["Tea or matcha","Loose leaf, bags, matcha, hojicha"],["Either","I move between them"]]},
+  {k:"taste",q:"How do you like it?",opts:[["Bright and fruity","Light roasts, floral teas"],["Deep and chocolatey","Dark roasts, strong brews"],["Soft and easy","Milky, mellow, low bitterness"]]},
+  {k:"budget",q:"What are you spending?",opts:[["Under $25","A bag, a cup, a small tool"],["$25–$75","A grinder, a brewer, a gift"],["No limit","The machine that ends the search"]]}
+];
+async function pageQuiz(){
+  const card=document.querySelector("[data-quiz]");
+  const res=document.querySelector("[data-quiz-results]");
+  try{ await FW.load(); }catch(e){ if(card)card.innerHTML=emptyState({title:"The catalogue did not load",body:"Reload the page and try again."}); return; }
+  let step=0; const ans={};
+  function draw(){
+    if(step>=QUIZ.length){finish();return;}
+    const q=QUIZ[step];
+    card.innerHTML=`<span class="q-step">Question ${step+1} of ${QUIZ.length}</span>
+      <h1>${esc(q.q)}</h1>
+      <div class="q-opts">${q.opts.map(([label,sub])=>`<button class="q-opt" type="button" data-v="${esc(label)}">${esc(label)}<small>${esc(sub)}</small></button>`).join("")}</div>
+      <div class="q-nav"><button class="btn btn--ghost" type="button" data-back ${step?"":"disabled"}>Back</button><span style="font-size:12px;color:var(--mute);align-self:center">No wrong answers</span></div>`;
+    card.querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click",()=>{ans[q.k]=b.dataset.v;step++;draw();}));
+    const back=card.querySelector("[data-back]");
+    if(back)back.addEventListener("click",()=>{if(step>0){step--;draw();}});
+  }
+  function finish(){
+    const wantTea=ans.drink==="Tea or matcha";
+    const sec=ans.drink==="Either"?null:(wantTea?"tea":"coffee");
+    let picks=FW.items.filter(i=>!sec||i.sec===sec);
+    if(ans.budget==="Under $25")picks=picks.filter(i=>i.price&&i.price.value!=null?i.price.value<25:true);
+    if(ans.budget==="$25–$75")picks=picks.filter(i=>i.price&&i.price.value!=null?i.price.value<=75:true);
+    picks=picks.slice(0,8);
+    card.innerHTML=`<span class="q-step">Your result</span>
+      <h1>${wantTea?"Start with these teas":"Start with these"}</h1>
+      <p style="color:var(--mute);margin-bottom:18px">Picked from ${esc(ans.drink||"the catalogue")}, ${esc((ans.taste||"").toLowerCase())}, ${esc((ans.budget||"").toLowerCase())}.</p>
+      <div class="q-nav"><button class="btn btn--ghost" type="button" data-again>Start again</button><a class="btn btn--solid" href="category.html?c=${sec||"coffee"}">See the category</a></div>`;
+    card.querySelector("[data-again]").addEventListener("click",()=>{step=0;for(const k in ans)delete ans[k];draw();});
+    if(res){res.innerHTML=picks.map(cardHTML).join("");bindSaves(res);}
+  }
+  draw();
+}
+
+/* ---------- boot ---------- */
+document.addEventListener("DOMContentLoaded",()=>{
+  initHeader();
+  const page=document.body.dataset.page;
+  if(page==="home")pageHome();
+  if(page==="category")pageCategory();
+  if(page==="product")pageProduct();
+  if(page==="brands")pageBrands();
+  if(page==="brand")pageBrand();
+  if(page==="saved")pageSaved();
+  if(page==="quiz")pageQuiz();
+});
+
+/* fenjan p1 2027-01-02 */
