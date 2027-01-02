@@ -490,3 +490,13 @@ td .sellerlink svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-w
 .ghero img{display:block;width:100%;height:clamp(220px,40vw,520px);object-fit:cover}
 .ghero-credit{position:absolute;right:12px;bottom:10px;font:500 11px/1 var(--sans);letter-spacing:.04em;color:#fff;background:#1b141099;padding:5px 8px;border-radius:3px}
 @media (max-width:520px){.ghero img{height:clamp(200px,58vw,300px)}.ghero-credit{right:8px;bottom:8px;font-size:10px}}
+
+/* the houses band on the home page */
+.lux{background:var(--cream-2)}
+.lux-line{color:var(--mute);font-size:14.5px;margin:0 0 18px;max-width:62ch}
+.lux-strip{display:flex;align-items:center;gap:30px;overflow-x:auto;scrollbar-width:none;padding:4px 0 16px}
+.lux-strip::-webkit-scrollbar{display:none}
+.lux-strip a{flex:0 0 auto;color:var(--ink);font:600 16px/1 var(--serif);letter-spacing:.01em;white-space:nowrap;opacity:.85}
+.lux-strip a:hover{opacity:1;color:var(--terra)}
+.lux-strip img{height:26px;width:auto;max-width:130px;object-fit:contain;display:block}
+@media (max-width:520px){.lux-strip{gap:22px}.lux-strip a{font-size:15px}.lux-strip img{height:22px;max-width:104px}}
