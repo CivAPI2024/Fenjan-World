@@ -1,0 +1,45 @@
+name: Product pages
+
+# One static page per published product, generated from the published sheet.
+# Runs by hand from the Actions tab until the pages are live and verified, then
+# it joins the sitemap job on a daily schedule.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: products
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate one page per published product
+        run: |
+          start=$(date +%s)
+          python3 tools/gen_products.py .
+          end=$(date +%s)
+          echo "generation took $((end-start)) seconds"
+          find . -name index.html -newermt '-2 hours' -not -path './.git/*' | wc -l
+
+      - name: Commit if anything changed
+        run: |
+          git config user.name  "fenjan products"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A coffee tea machines cups sitemap-products.xml
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "products: regenerate static pages from the published sheet"
+            git push
+          fi
