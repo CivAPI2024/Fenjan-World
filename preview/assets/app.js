@@ -66,6 +66,8 @@ function sellerOf(url,brand){
   }catch(e){return {name:"the seller",host:""};}
 }
 
+const SIGNUP_ENDPOINT="https://formspree.io/f/mjyrzndw";
+
 const CURRENCY = [
   [/HKD/i,"HKD"],[/\bUSD\b/i,"USD"],[/\bEUR\b/i,"EUR"],[/\bGBP\b/i,"GBP"],[/\bAED\b/i,"AED"],
   [/kr\b/i,"kr"],[/£/,"£"],[/€/,"€"],[/\$/,"$"]
@@ -770,6 +772,38 @@ async function pageQuiz(){
   draw();
 }
 
+/* ---------- sign up ---------- */
+function initSignup(){
+  const form=document.querySelector("[data-signup]");
+  if(!form)return;
+  const mail=form.querySelector('input[name="email"]');
+  const consent=form.querySelector("[data-consent]");
+  const submit=form.querySelector("[data-submit]");
+  const eMail=form.querySelector("[data-err-email]");
+  const eConsent=form.querySelector("[data-err-consent]");
+  const done=document.querySelector("[data-done]");
+  const gate=()=>{ submit.disabled=!(consent.checked && mail.value.trim()); };
+  mail.addEventListener("input",gate);
+  consent.addEventListener("change",gate);
+  gate();
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    eMail.textContent=""; eConsent.textContent="";
+    const email=mail.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ eMail.textContent="That address does not look complete."; mail.focus(); return; }
+    if(!consent.checked){ eConsent.textContent="Tick the box so we know it is alright to write to you."; return; }
+    submit.disabled=true; submit.textContent="Signing you up…";
+    try{
+      const res=await fetch(SIGNUP_ENDPOINT,{method:"POST",headers:{Accept:"application/json"},body:new FormData(form)});
+      if(!res.ok)throw new Error("status "+res.status);
+      form.hidden=true; done.hidden=false; done.scrollIntoView({block:"center"});
+    }catch(err){
+      submit.disabled=false; submit.textContent="Sign up";
+      eConsent.textContent="That did not go through. Try again in a moment.";
+    }
+  });
+}
+
 /* ---------- boot ---------- */
 document.addEventListener("DOMContentLoaded",()=>{
   initHeader();
@@ -781,4 +815,5 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(page==="brand")pageBrand();
   if(page==="saved")pageSaved();
   if(page==="quiz")pageQuiz();
+  if(page==="signup")initSignup();
 });
