@@ -206,6 +206,7 @@ footer a:hover{color:var(--cream)}
 /* ---------- page head / category ---------- */
 .page-head{padding:36px 0 26px;border-bottom:1px solid var(--line)}
 .crumbs{font-size:12px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap}
+.crumbs span:last-child{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crumbs a:hover{color:var(--terra)}
 .page-head h1{font-size:clamp(32px,4vw,52px);margin-top:12px}
 .page-head p{color:var(--mute);margin-top:10px;max-width:60ch;font-size:14.5px}
