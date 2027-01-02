@@ -539,7 +539,7 @@ function luxBand(){
       (logo?'<img src="'+esc(logo)+'" alt="'+esc(h)+'" loading="lazy">':'<span>'+esc(h)+'</span>')+'</a>';
   }).join("");
   var byUrl={};
-  FW.items.forEach(function(i){ if(i.url) byUrl[i.url]=i; });
+  FW.items.forEach(function(i){ byUrl["/"+i.sec+"/"+i.id+"/"]=i; });
   var picks=LUX_SHELF.map(function(u){ return byUrl[u]; }).filter(Boolean).slice(0,8);
   shelf.innerHTML=picks.map(cardHTML).join("");
 }
