@@ -41,6 +41,26 @@ def e(v):
     return html.escape(v or "", quote=True)
 
 
+IMAGE_MAP = {}
+
+
+def img_url(v):
+    """Image URLs from the sheet sometimes say http://. Our pages are https,
+    so a plain-http image is blocked as mixed content and renders as a broken
+    icon. Ask every host for https instead. Then, if tools/mirror_images.py has
+    already copied that photo onto our own host, use our copy: brand hosts
+    block or throttle hotlinks from some networks and the photo then shows as
+    a broken icon for the reader."""
+    v = (v or "").strip()
+    if v.startswith("http://"):
+        v = "https://" + v[len("http://"):]
+    return IMAGE_MAP.get(v, v)
+
+
+IMG_FALLBACK = ("onerror=\"this.replaceWith(Object.assign(document.createElement('span'),"
+                "{className:'ph',textContent:this.dataset.brand||this.alt}))\"")
+
+
 def money(price, cur):
     price = (price or "").strip()
     if not price:
@@ -128,7 +148,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
     cat = (row.get("Category") or "").strip()
     sub = (row.get("Subcategory") or "").strip()
     desc = (row.get("Suitable Description") or "").strip()
-    img = (row.get("Image URL") or "").strip()
+    img = img_url(row.get("Image URL"))
     seller = (row.get("Seller Name") or "").strip()
     link = (row.get("Seller Link") or row.get("Original Website URL") or "").strip()
     price = (row.get("Seller Price") or "").strip()
@@ -190,7 +210,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
         '<a class="card" href="/%s/%s/"><div class="media">%s</div><div class="body">'
         '<span class="brand">%s</span><h3>%s</h3></div></a>' % (
             SECTION_OF.get((r.get("Category") or "").lower(), "coffee"), row_slug(r),
-            ('<img src="%s" alt="%s" loading="lazy">' % (e((r.get("Image URL") or "").strip()), e(r.get("Item Name"))))
+            ('<img src="%s" alt="%s" loading="lazy" %s data-brand="%s">' % (e(img_url(r.get("Image URL"))), e(r.get("Item Name")), IMG_FALLBACK, e((r.get("Brand") or "").strip())))
             if (r.get("Image URL") or "").strip() else '<span class="ph">%s</span>' % e((r.get("Brand") or "").strip()),
             e((r.get("Brand") or "").strip()), e((r.get("Item Name") or "").strip()))
         for r in related)
@@ -214,6 +234,23 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
         ("Check at %s" if sold_out else "Go to %s") % e(seller or "the seller"))) if link else '<span class="muted">No seller link recorded yet.</span>'
     checked_line = ('<p class="fine">Price checked %s. Confirm with the seller before buying.</p>' % e(checked)) if checked else '<p class="fine">Confirm the price with the seller before buying.</p>'
 
+    if not desc:
+        bits = ["%s%s." % (name, (" by " + brand) if brand else "")]
+        bits.append("Listed under %s." % (sub or cat or SECTION_LABEL[sec]))
+        if eur is not None:
+            bits.append("The seller lists it at %s." % eur_text(eur))
+        else:
+            bits.append("The seller lists the price on its own page.")
+        desc = " ".join(bits)
+
+    det = []
+    if brand:
+        det.append("<dt>Brand</dt><dd>%s</dd>" % e(brand))
+    det.append("<dt>Category</dt><dd>%s%s</dd>" % (e(cat or SECTION_LABEL[sec]), (', ' + e(sub)) if sub else ''))
+    if seller:
+        det.append("<dt>Seller</dt><dd>%s</dd>" % e(seller))
+    details_html = ('<dl class="details">%s</dl>' % "".join(det)) if det else ""
+
     return """<!doctype html>
 <html lang="en">
 <head>
@@ -236,7 +273,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
 %(icons)s<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/app.css?v=20270102k">
 %(umami)s<script type="application/ld+json">%(ld)s</script>
 <script type="application/ld+json">%(crumbs)s</script>
 </head>
@@ -268,7 +305,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
     <h2>About this item</h2>
     <p class="desc">%(desc)s</p>
     <h2>Details</h2>
-    <dl class="details"><dt>Brand</dt><dd>%(brand)s</dd><dt>Category</dt><dd>%(cat)s%(subs)s</dd><dt>Seller</dt><dd>%(seller)s</dd></dl>
+    %(details)s
   </div>
   %(related)s
 </div></section>
@@ -282,14 +319,22 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
 """ % dict(title=e(title), meta=e(meta), url=url, icons=ICONS, umami=UMAMI, ld=ld, crumbs=crumbs,
            sec=sec, seclabel=e(SECTION_LABEL[sec]), name=e(name), brand=e(brand), desc=e(desc),
            brandline=('<a class="brandline" href="/brands.html">%s</a>' % e(brand)) if brand else '<span class="brandline">Fenjan</span>',
-           cat=e(cat or SECTION_LABEL[sec]), subs=(', ' + e(sub)) if sub else '', seller=e(seller or 'not recorded'),
-           image=('<img src="%s" alt="%s" width="900" height="900" loading="eager" decoding="async">' % (e(img), e(name))) if img else '<span class="ph">%s</span>' % e(brand or name),
+           cat=e(cat or SECTION_LABEL[sec]), subs=(', ' + e(sub)) if sub else '', seller=e(seller or 'not recorded'), details=details_html,
+           image=('<img src="%s" alt="%s" width="900" height="900" loading="eager" decoding="async" %s data-brand="%s">' % (e(img), e(name), IMG_FALLBACK, e(brand or name))) if img else '<span class="ph">%s</span>' % e(brand or name),
            price_line=price_line, price_alt=price_alt, conv_note=conv_note, stock_badge=stock_badge, stock_note=stock_note, buy=buy, checked_line=checked_line,
            related=('<div class="pdp-more"><h2>More like this</h2><div class="grid">%s</div></div>' % rel_html) if rel_html else "")
 
 
 def main():
+    global IMAGE_MAP
     root = sys.argv[1] if len(sys.argv) > 1 else "."
+    map_path = os.path.join(root, "image-map.json")
+    if os.path.exists(map_path):
+        try:
+            IMAGE_MAP = json.load(open(map_path, encoding="utf-8"))
+            print("image-map.json: %d mirrored images" % len(IMAGE_MAP))
+        except Exception as exc:
+            print("image-map.json: unreadable (%s)" % exc)
     limit = None
     if "--limit" in sys.argv:
         limit = int(sys.argv[sys.argv.index("--limit") + 1])
@@ -329,7 +374,7 @@ def main():
         urls.append("%s%s/%s/" % (SITE, sec, pid))
         catalog.append({
             "n": name, "b": brand, "c": (row.get("Category") or "").strip(),
-            "s": (row.get("Subcategory") or "").strip(), "i": (row.get("Image URL") or "").strip(),
+            "s": (row.get("Subcategory") or "").strip(), "i": img_url(row.get("Image URL")),
             "l": (row.get("Seller Link") or "").strip(), "u": (row.get("Original Website URL") or "").strip(),
             "sn": (row.get("Seller Name") or "").strip(), "p": (row.get("Seller Price") or "").strip(),
             "pc": (row.get("Currency") or "").strip(), "st": (row.get("Stock Status") or "").strip(),
