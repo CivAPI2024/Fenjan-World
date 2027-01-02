@@ -77,15 +77,10 @@ def to_eur(value, cur, base, rates):
 
 
 def eur_text(v):
-    """Identical to eurText() in assets/app.js, rounding included."""
+    """Identical to eurText() in assets/app.js: the exact converted figure, two decimals."""
     if v is None:
         return ""
-    if v < 10:
-        return "\u20ac%.2f" % v
-    n = int(v + 0.5)
-    if v < 1000:
-        return "\u20ac%d" % n
-    return "\u20ac{:,}".format(n)
+    return "\u20ac{:,.2f}".format(float(v))
 
 
 def load_rows():
