@@ -227,7 +227,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
 <a class="skip" href="#main">Skip to content</a>
 <header class="hdr"><div class="wrap hdr-in">
   <a class="brand" href="/">Fenjan <span>World</span></a>
-  <nav class="nav" aria-label="Sections"><a href="/category.html?c=coffee">Coffee</a><a href="/category.html?c=tea">Tea &amp; matcha</a><a href="/category.html?c=machines">Machines</a><a href="/category.html?c=cups">Cups &amp; tools</a><a href="/guides.html">Guides</a></nav>
+  <nav class="nav" aria-label="Sections"><a href="/category.html?c=coffee">Coffee</a><a href="/category.html?c=tea">Tea &amp; matcha</a><a href="/category.html?c=machines">Machines</a><a href="/category.html?c=brewers">Brewers</a><a href="/category.html?c=cups">Cups &amp; tools</a><a href="/guides.html">Guides</a></nav>
 </div></header>
 <main id="main">
 <section class="pdp-wrap"><div class="wrap">
