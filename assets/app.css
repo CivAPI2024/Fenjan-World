@@ -417,3 +417,13 @@ td .sellerlink svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-w
 .shelf-head p{color:var(--mute);font-size:14px;line-height:1.55;max-width:52ch}
 .shelf-head .more{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--terra);white-space:nowrap;padding-bottom:3px;border-bottom:1px solid currentColor}
 @media (max-width:700px){.shelf-head{flex-direction:column;align-items:flex-start;gap:10px}.shelf-head h2{font-size:24px}}
+
+/* filter panel: searchable brand list and show-all (2000-row scale) */
+.fgroup .fcount{font:600 11px/1 var(--sans,Inter,sans-serif);color:#8A7B66;background:#EFE7D8;border-radius:99px;padding:3px 7px;margin-left:6px;vertical-align:1px}
+.fgroup .fsearch{width:100%;box-sizing:border-box;margin:0 0 10px;padding:9px 11px;border:1px solid #E0D6C6;border-radius:2px;background:#FFFDF8;font:400 13.5px/1.2 var(--sans,Inter,sans-serif);color:#2A2118}
+.fgroup .fsearch:focus{outline:2px solid #C9663A;outline-offset:1px}
+.fgroup .flist{max-height:none}
+.fgroup .flist[data-all="1"]{max-height:300px;overflow:auto;border:1px solid #EFE7D8;padding:4px 6px}
+.fgroup .fempty{font:400 13px/1.4 var(--sans,Inter,sans-serif);color:#8A7B66;padding:6px 2px}
+.fgroup .fmore{display:block;width:100%;margin-top:6px;padding:8px 0;border:0;background:none;color:#A2481F;font:600 12px/1 var(--sans,Inter,sans-serif);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;text-align:left}
+.fgroup .fmore:hover{text-decoration:underline}
