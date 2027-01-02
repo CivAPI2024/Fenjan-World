@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 CSV_URL = ("https://docs.google.com/spreadsheets/d/e/"
            "2PACX-1vQBgluOmVFwE7Qlfn6FsM8Ztusuifr41fRccscoH0CFmyDtU899A--DfH8SiNsStsA-fC2Mss-QEiwV/pub?output=csv")
 SITE = "https://fenjan.world/"
+APP_V = "20270102m"          # one value for every page; bump it here and everywhere
 UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website-id="abb61679-c801-4df5-96e0-13abff2b6723"></script>'
 ICONS = ('<link rel="icon" href="/favicon.ico" sizes="32x32">\n'
          '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
@@ -273,7 +274,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
 %(icons)s<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/app.css?v=20270102k">
+<link rel="stylesheet" href="/assets/app.css?v=%(appv)s">
 %(umami)s<script type="application/ld+json">%(ld)s</script>
 <script type="application/ld+json">%(crumbs)s</script>
 </head>
@@ -317,7 +318,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
 </body>
 </html>
 """ % dict(title=e(title), meta=e(meta), url=url, icons=ICONS, umami=UMAMI, ld=ld, crumbs=crumbs,
-           sec=sec, seclabel=e(SECTION_LABEL[sec]), name=e(name), brand=e(brand), desc=e(desc),
+           appv=APP_V, sec=sec, seclabel=e(SECTION_LABEL[sec]), name=e(name), brand=e(brand), desc=e(desc),
            brandline=('<a class="brandline" href="/brands.html">%s</a>' % e(brand)) if brand else '<span class="brandline">Fenjan</span>',
            cat=e(cat or SECTION_LABEL[sec]), subs=(', ' + e(sub)) if sub else '', seller=e(seller or 'not recorded'), details=details_html,
            image=('<img src="%s" alt="%s" width="900" height="900" loading="eager" decoding="async" %s data-brand="%s">' % (e(img), e(name), IMG_FALLBACK, e(brand or name))) if img else '<span class="ph">%s</span>' % e(brand or name),
