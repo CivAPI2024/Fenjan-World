@@ -82,6 +82,17 @@ function parsePrice(raw){
   return {raw:t,cur,value,low:Math.min(...nums),high:Math.max(...nums)};
 }
 
+function parseMoney(v,cur){
+  const t=(v||"").trim();
+  if(!t)return null;
+  const nums=(t.match(/\d[\d.,]*/g)||[]).map(s=>parseFloat(s.replace(/,/g,""))).filter(n=>!isNaN(n));
+  if(!nums.length)return null;
+  const value=nums[0];
+  const code=((cur||"").trim().toUpperCase()||(t.match(/[A-Z]{3}/)||[""])[0]);
+  const fmt=Number.isInteger(value)?String(value):value.toFixed(2);
+  return {value,cur:code,raw:code?`${code} ${fmt}`:fmt,low:value,high:value};
+}
+
 function parseSize(name){
   const m=(name||"").match(/(\d+(?:[.,]\d+)?)\s?(kg|g|ml|l|cl|oz|lb)\b/i);
   if(!m)return null;
@@ -101,23 +112,33 @@ function slug(s){
 }
 
 function toItem(r){
+  const col=k=>(r[k]||"").trim();
   const name=(r["Item Name"]||"").trim();
   const brand=(r["Brand"]||"").trim();
   const cat=(r["Category"]||"").trim();
   const sec=SECTION_OF[cat.toLowerCase()]||"cups";
-  const url=(r["Original Website URL"]||"").trim();
-  const seller=sellerOf(url,brand);
-  const price=parsePrice(r["Reference Price"]);
+  const url=col("Original Website URL");
+  const refPrice=parsePrice(r["Reference Price"]);
+  // new sheet columns: read them when present, fall back exactly as before when not
+  const money=parseMoney(col("Seller Price"),col("Currency"));
+  const price=money||refPrice;
+  const sellerLink=col("Seller Link");
+  const link=/^https?:\/\//i.test(sellerLink)?sellerLink:url;
+  const seller=sellerOf(link||url,brand);
+  const sellerNameCol=col("Seller Name");
   const size=parseSize(name);
   const stock=(r["Stock Status"]||"").trim();
-  const updated=(r["Last Updated"]||"").trim();
+  const checked=col("Date Checked");
+  const updated=/^\d{4}-\d{2}-\d{2}$/.test(checked)?checked:col("Last Updated");
+  const pub=col("Published").toLowerCase();
   return {
     id:slug(brand+"-"+name),
     name, brand, cat,
     sub:(r["Subcategory"]||"").trim(),
     desc:(r["Suitable Description"]||"").trim(),
     img:(r["Image URL"]||"").trim(),
-    url, seller:seller.name, host:seller.host,
+    url, link, seller:sellerNameCol||seller.name, host:seller.host,
+    hidden:/^(no|n|false|0|draft|hide|hidden)$/.test(pub),
     price, size,
     out:/out of stock/i.test(stock),
     inStock:/^in stock$/i.test(stock),
@@ -150,16 +171,16 @@ const FW = {
         items.push(toItem(o));
       }
       const tally={};
-      items.forEach(i=>{if(i.updated)tally[i.updated]=(tally[i.updated]||0)+1;});
+      this.items.forEach(i=>{if(i.updated)tally[i.updated]=(tally[i.updated]||0)+1;});
       let bulk=null,best=0;
       Object.entries(tally).forEach(([d,n])=>{if(n>best){best=n;bulk=d;}});
-      this.bulkDate=(bulk&&best>items.length*0.6)?bulk:null;
-      this.items=items;
-      this.byId=new Map(items.map(i=>[i.id,i]));
+      this.bulkDate=(bulk&&best>this.items.length*0.6)?bulk:null;
+      this.items=items.filter(i=>!i.hidden);
+      this.byId=new Map(this.items.map(i=>[i.id,i]));
       const bm=new Map();
-      items.forEach(i=>{ if(!i.brand)return; if(!bm.has(i.brand))bm.set(i.brand,[]); bm.get(i.brand).push(i); });
+      this.items.forEach(i=>{ if(!i.brand)return; if(!bm.has(i.brand))bm.set(i.brand,[]); bm.get(i.brand).push(i); });
       this.brands=bm;
-      return items;
+      return this.items;
     })();
     return this.ready;
   }
@@ -197,7 +218,7 @@ function cardHTML(i){
     : `<span class="ph">${esc(i.brand||"Fenjan")}</span>`;
   return `<article class="card">
   <a class="hit" href="product.html?id=${encodeURIComponent(i.id)}" aria-label="${esc(i.name)}${i.brand?" by "+esc(i.brand):""}"></a>
-  <div class="media">${img}${i.out?'<span class="flag">Out of stock</span>':(!i.url?'<span class="flag flag--soft">No seller link</span>':"")}
+  <div class="media">${img}${i.out?'<span class="flag">Out of stock</span>':(!i.link?'<span class="flag flag--soft">No seller link</span>':"")}
     <button class="save" type="button" data-save="${esc(i.id)}" aria-pressed="${saved}" aria-label="Save ${esc(i.name)}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-7-9.3A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.7C19 15.65 12 20 12 20z"/></svg>
     </button>
@@ -598,14 +619,14 @@ async function pageProduct(){
     i.cat?["Category",i.cat]:null,
     i.out?["Availability","Out of stock at the seller"]:null
   ].filter(Boolean);
-  const sellers=i.url?`<div class="sellers">
+  const sellers=i.link?`<div class="sellers">
     <h2>Sellers</h2>
     <table>
       <thead><tr><th>Seller</th><th>Price</th><th>Link</th></tr></thead>
       <tbody><tr>
         <td>${esc(i.seller)}</td>
         <td>${i.price?esc(i.price.raw):`<span style="color:var(--mute)">Not published</span>`}</td>
-        <td><a class="sellerlink" href="${esc(i.url)}" target="_blank" rel="noopener">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></td>
+        <td><a class="sellerlink" href="${esc(i.link)}" target="_blank" rel="noopener">Open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></td>
       </tr></tbody>
     </table>
   </div>`:"";
@@ -625,7 +646,7 @@ async function pageProduct(){
       ${(i.updated&&i.updated!==FW.bulkDate)?`<div class="checked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Price checked ${esc(fmtDate(i.updated))}</div>`:""}
     </div>
     <div class="actions">
-      ${(i.url&&!i.out)?`<a class="btn btn--solid" href="${esc(i.url)}" target="_blank" rel="noopener">Buy at ${esc(i.seller)}</a>`
+      ${(i.link&&!i.out)?`<a class="btn btn--solid" href="${esc(i.link)}" target="_blank" rel="noopener">Buy at ${esc(i.seller)}</a>`
         :`<div class="oosbox"><strong>${i.out?"Out of stock at the seller":"No seller link yet"}</strong><span>${i.out?"We keep it listed so it is easy to find again. The seller's own page is the one that knows when it is back.":"We have not got a working link for this one. Ask us and we will find it."}</span></div>`}
       <button class="btn btn--ghost" type="button" data-save="${esc(i.id)}" aria-pressed="${isSaved(i.id)}">${isSaved(i.id)?"Saved":"Save"}</button>
     </div>
