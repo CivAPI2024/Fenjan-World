@@ -284,7 +284,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
            brandline=('<a class="brandline" href="/brands.html">%s</a>' % e(brand)) if brand else '<span class="brandline">Fenjan</span>',
            cat=e(cat or SECTION_LABEL[sec]), subs=(', ' + e(sub)) if sub else '', seller=e(seller or 'not recorded'),
            image=('<img src="%s" alt="%s" width="900" height="900" loading="eager" decoding="async">' % (e(img), e(name))) if img else '<span class="ph">%s</span>' % e(brand or name),
-           price_line=price_line, price_alt=e(price_alt), conv_note=conv_note, stock_badge=stock_badge, stock_note=stock_note, buy=buy, checked_line=checked_line,
+           price_line=price_line, price_alt=price_alt, conv_note=conv_note, stock_badge=stock_badge, stock_note=stock_note, buy=buy, checked_line=checked_line,
            related=('<div class="pdp-more"><h2>More like this</h2><div class="grid">%s</div></div>' % rel_html) if rel_html else "")
 
 
