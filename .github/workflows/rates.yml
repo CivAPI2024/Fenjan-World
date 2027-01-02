@@ -1,0 +1,37 @@
+name: Refresh exchange rates
+
+# Prices are compared across currencies, so the site needs current rates.
+# EUR-based, from the European Central Bank, with AED and LBP added as pegs.
+on:
+  schedule:
+    - cron: "37 16 * * *"     # 16:37 UTC, after the ECB publishes on working days
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rates
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rebuild rates.json from the ECB reference rates
+        run: python3 tools/gen_rates.py .
+      - name: Commit if anything changed
+        run: |
+          git config user.name  "fenjan rates"
+          git config user.email "actions@users.noreply.github.com"
+          git add rates.json
+          if git diff --cached --quiet; then
+            echo "rates unchanged"
+          else
+            git commit -m "rates: refresh from the ECB"
+            git push
+          fi
