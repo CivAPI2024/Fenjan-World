@@ -232,7 +232,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
 </div></section>
 </main>
 <footer><div class="wrap f-bot">
-  <span>Fenjan World is part of Ceratonia Siliqua Group EOOD, UIC 204337419, Sofia, Bulgaria. <a href="/legal.html">Legal notice and privacy</a>.</span>
+  <span>Fenjan World is part of Ceratonia Siliqua Group EOOD, UIC 204337419, Sofia, Bulgaria. <a href="/legal.html">Legal notice and privacy</a> &middot; <a href="/about/">About</a>.</span>
   <span>Prices are a snapshot; confirm with the seller.</span>
 </div></footer>
 </body>
