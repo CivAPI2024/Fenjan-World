@@ -391,6 +391,8 @@ td .sellerlink svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-w
   .card .body{padding:11px 12px 12px}
 }
 .card .flag--soft{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.card .flag--mute,.flag--mute{background:#ffffffeb;color:var(--mute);border:1px solid var(--line);font-weight:600;letter-spacing:.08em}
+.stock-note{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--mute);max-width:46ch}
 /* ---------- sign up ---------- */
 .wrap.narrow{max-width:620px}
 .signup-card{border:1px solid var(--line);border-radius:var(--r);background:#fff;padding:38px 36px 34px;margin:46px 0 70px}
