@@ -68,7 +68,7 @@ def load_rows():
     return rows
 
 
-def build(row, all_by_slug, by_brand=None, by_sub=None):
+def build(row, pid, by_brand=None, by_sub=None):
     name = (row.get("Item Name") or "").strip()
     brand = (row.get("Brand") or "").strip()
     cat = (row.get("Category") or "").strip()
@@ -83,7 +83,7 @@ def build(row, all_by_slug, by_brand=None, by_sub=None):
     stock = (row.get("Stock Status") or "").strip()
     checked = (row.get("Date Checked") or "").strip()
     sec = SECTION_OF.get(cat.lower(), "coffee")
-    s = slug(name)
+    s = pid
     url = "%s%s/%s/" % (SITE, sec, s)
     title = "%s — %s — Fenjan World" % (name, brand) if brand else "%s — Fenjan World" % name
     meta = desc[:155] if desc else "%s%s, with the price, the seller and where to buy it." % (
@@ -217,6 +217,7 @@ def main():
     if limit:
         rows = rows[:limit]
     seen = {}
+    keep = set()
     urls = []
     written = unchanged = 0
     by_brand = {}
@@ -226,25 +227,45 @@ def main():
         by_sub.setdefault((row.get("Subcategory") or "").strip().lower(), []).append(row)
     for row in rows:
         sec = SECTION_OF.get((row.get("Category") or "").strip().lower(), "coffee")
-        base = slug(row.get("Item Name"))
+        name = (row.get("Item Name") or "").strip()
+        brand = (row.get("Brand") or "").strip()
+        base = slug((brand + "-" + name) if brand else name)
         if not base:
             continue
         key = sec + "/" + base
         n = seen.get(key, 0)
         seen[key] = n + 1
-        if n:
-            row = dict(row)
-            row["Item Name"] = row.get("Item Name") + " %d" % (n + 1)
-        page = build(row, rows, by_brand, by_sub)
-        s = slug(row.get("Item Name"))
-        path = os.path.join(root, sec, s, "index.html")
+        pid = base if not n else "%s-%d" % (base, n + 1)
+        page = build(row, pid, by_brand, by_sub)
+        path = os.path.join(root, sec, pid, "index.html")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if os.path.exists(path) and open(path, encoding="utf-8").read() == page:
             unchanged += 1
         else:
             open(path, "w", encoding="utf-8").write(page)
             written += 1
-        urls.append("%s%s/%s/" % (SITE, sec, s))
+        urls.append("%s%s/%s/" % (SITE, sec, pid))
+        keep.add(sec + "/" + pid)
+    pruned = 0
+    for sec in SECTIONS:
+        d = os.path.join(root, sec)
+        if not os.path.isdir(d):
+            continue
+        for entry in sorted(os.listdir(d)):
+            full = os.path.join(d, entry)
+            if not os.path.isdir(full):
+                continue
+            if (sec + "/" + entry) in keep:
+                continue
+            page = os.path.join(full, "index.html")
+            if not os.path.exists(page):
+                continue
+            os.remove(page)
+            try:
+                os.rmdir(full)
+            except OSError:
+                pass
+            pruned += 1
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -252,7 +273,7 @@ def main():
         sm.append("  <url><loc>%s</loc><lastmod>%s</lastmod><changefreq>weekly</changefreq></url>" % (u, today))
     sm.append("</urlset>")
     open(os.path.join(root, "sitemap-products.xml"), "w", encoding="utf-8").write("\n".join(sm) + "\n")
-    print("products: %d pages (%d written, %d unchanged), %d sitemap urls" % (len(urls), written, unchanged, len(urls)))
+    print("products: %d pages (%d written, %d unchanged, %d stale removed), %d sitemap urls" % (len(urls), written, unchanged, pruned, len(urls)))
 
 
 if __name__ == "__main__":
