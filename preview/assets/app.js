@@ -172,12 +172,22 @@ const FW = {
         if(!o["Item Name"])continue;
         items.push(toItem(o));
       }
+      this.items=items.filter(i=>!i.hidden);
       const tally={};
       this.items.forEach(i=>{if(i.updated)tally[i.updated]=(tally[i.updated]||0)+1;});
       let bulk=null,best=0;
       Object.entries(tally).forEach(([d,n])=>{if(n>best){best=n;bulk=d;}});
       this.bulkDate=(bulk&&best>this.items.length*0.6)?bulk:null;
-      this.items=items.filter(i=>!i.hidden);
+      const curTally={};
+      this.items.forEach(i=>{ if(i.price&&i.price.value!=null&&i.price.cur)curTally[i.price.cur]=(curTally[i.price.cur]||0)+1; });
+      let dom="",dn=0;
+      Object.entries(curTally).forEach(([c,n])=>{if(n>dn){dn=n;dom=c;}});
+      this.bandCurrency=dom;
+      this.items.forEach(i=>{
+        if(!i.price||i.price.value==null||!dom||i.price.cur!==dom){i.band="";return;}
+        const v=i.price.value;
+        i.band=v<25?"under25":(v<=75?"25to75":"over75");
+      });
       this.byId=new Map(this.items.map(i=>[i.id,i]));
       const bm=new Map();
       this.items.forEach(i=>{ if(!i.brand)return; if(!bm.has(i.brand))bm.set(i.brand,[]); bm.get(i.brand).push(i); });
@@ -415,11 +425,10 @@ function writeState(s,replace){
 }
 
 function priceBand(i){
+  if(i.band!=null)return i.band;
   const p=i.price;
   if(!p||p.value==null)return "";
   const v=p.value;
-  const cur=p.cur;
-  if(cur!=="$"&&cur!=="USD")return "";
   if(v<25)return "under25";
   if(v<=75)return "25to75";
   return "over75";
@@ -790,6 +799,36 @@ async function pageQuiz(){
   draw();
 }
 
+/* ---------- page: gifts ---------- */
+async function pageGifts(){
+  const root=document.querySelector("[data-gifts]");
+  if(!root)return;
+  try{ await FW.load(); }catch(e){ root.innerHTML=emptyState({title:"The catalogue did not load",body:"Reload the page and try again."}); return; }
+  const cur=FW.bandCurrency||"";
+  const code=cur||"the listed currency";
+  const sym=/^[$£€]$/.test(code);
+  const n=v=>sym?code+v:code+" "+v;
+  const BANDS=[
+    ["under25","Under "+n(25),"A bag of beans, a cup, a small tool. The gift that does not need an occasion."],
+    ["25to75","Between "+n(25)+" and "+n(75),"A brewer, a grinder, a good teapot. The usual ground for a present."],
+    ["over75","Over "+n(75),"The machine they would not buy themselves."]
+  ];
+  const rank=i=>(i.inStock?2:0)+(i.img?1:0);
+  let html="";
+  BANDS.forEach(([key,title,blurb])=>{
+    const rows=FW.items.filter(i=>i.band===key).sort((x,y)=>rank(y)-rank(x)).slice(0,8);
+    if(!rows.length)return;
+    html+=`<section class="shelf">
+      <div class="shelf-head"><div><span class="eyebrow">GIFTS</span><h2>${esc(title)}</h2><p>${esc(blurb)}</p></div>
+      <a class="more" href="category.html?c=gifts&price=${key}">See all <span aria-hidden="true">→</span></a></div>
+      <div class="grid">${rows.map(cardHTML).join("")}</div>
+    </section>`;
+  });
+  if(!html)html=emptyState({title:"No priced products yet",body:"The gift shelves are built from prices. As soon as the sheet carries a price and a currency, they fill in.",cta:{href:"category.html?c=gifts",label:"Browse the catalogue"}});
+  root.innerHTML=html;
+  bindSaves(root);
+}
+
 /* ---------- sign up ---------- */
 function initSignup(){
   const form=document.querySelector("[data-signup]");
@@ -834,4 +873,5 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(page==="saved")pageSaved();
   if(page==="quiz")pageQuiz();
   if(page==="signup")initSignup();
+  if(page==="gifts")pageGifts();
 });
