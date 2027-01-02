@@ -289,7 +289,9 @@ function priceBlock(i){
 }
 
 function countLabel(n){
-  // The catalogue moves every day; a rounded count stays true, an exact one goes stale.
+  // Catalogue totals only: the catalogue moves every day, so a rounded total stays
+  // true where an exact one goes stale. A count of filtered results is about what is
+  // in front of the reader, so that one is always exact.
   return n>=1000 ? (Math.floor(n/1000)*1000).toLocaleString("en-US")+"+" : String(n);
 }
 
@@ -637,7 +639,7 @@ async function pageCategory(){
 
     if(countEl){
       const skipped=(s.price&&!s.q)?base.filter(i=>i.eur==null).length:0;
-      countEl.innerHTML=`<b>${countLabel(rows.length)}</b> ${rows.length===1?"product":"products"}`
+      countEl.innerHTML=`<b>${rows.length.toLocaleString("en-US")}</b> ${rows.length===1?"product":"products"}`
         +(skipped?`<span class="countnote">${skipped} with no comparable price left out</span>`:"");
     }
     if(grid){
