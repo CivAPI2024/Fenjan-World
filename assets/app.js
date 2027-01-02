@@ -243,10 +243,8 @@ function esc(s){
    cannot convert shows "Price at the seller" rather than a foreign figure.
    Sorting and bands run on the same converted value (i.eur). */
 function eurText(v){
-  if(v==null)return "";
-  if(v<10)return "€"+v.toFixed(2);
-  if(v<1000)return "€"+Math.round(v);
-  return "€"+Math.round(v).toLocaleString("en-GB");
+  if(v==null||isNaN(v))return "";
+  return "€"+Number(v).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
 }
 function priceBlock(i){
   const p=i.price;
@@ -1110,5 +1108,3 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(page==="signup")initSignup();
   if(page==="gifts")pageGifts();
 });
-
-
