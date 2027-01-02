@@ -253,10 +253,10 @@ function priceBlock(i){
   if(i.eur==null){
     return `<span class="price">${esc(p.raw)}</span><span class="price-alt">no rate for ${esc(p.cur||"this currency")}</span>`;
   }
-  const same=(p.cur==="EUR");
-  return `<span class="price">${eurText(i.eur)}</span>`
-    + (same?`<span class="price-alt">at the seller</span>`
-           :`<span class="price-alt">${esc(p.raw)} at the seller</span>`);
+  // when the seller already prices in euros the headline says everything:
+  // no second line, rather than a line with no figure in it
+  if(p.cur==="EUR")return `<span class="price">${eurText(i.eur)}</span>`;
+  return `<span class="price">${eurText(i.eur)}</span><span class="price-alt">${esc(p.raw)} at the seller</span>`;
 }
 
 function cardHTML(i){
@@ -857,7 +857,7 @@ async function pageProduct(){
     <h1>${esc(i.name)}</h1>
     ${i.size?`<p class="size">${esc(i.size.text)}</p>`:""}
     <div class="pricebox">
-      ${i.price?`<div class="price">${i.eur!=null?eurText(i.eur):esc(i.price.raw)}</div><div class="price-alt price-alt--lg">${i.eur==null?`no rate for ${esc(i.price.cur||"this currency")}`:(i.price.cur==="EUR"?"the seller's price, in euros":esc(i.price.raw)+" at the seller")}</div>`:`<div class="price" style="font-size:16px;color:var(--mute);font-weight:500">The seller lists the price on its own page</div>`}
+      ${i.price?`<div class="price">${i.eur!=null?eurText(i.eur):esc(i.price.raw)}</div>${(i.eur==null)?`<div class="price-alt price-alt--lg">no rate for ${esc(i.price.cur||"this currency")}</div>`:(i.price.cur==="EUR"?"":`<div class="price-alt price-alt--lg">${esc(i.price.raw)} at the seller</div>`)}`:`<div class="price" style="font-size:16px;color:var(--mute);font-weight:500">The seller lists the price on its own page</div>`}
       ${per100?`<div class="per">${esc(per100)} · approximate, from the reference price</div>`:""}
       ${(i.updated&&i.updated!==FW.bulkDate)?`<div class="checked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Price checked ${esc(fmtDate(i.updated))}</div>`:""}
     </div>
