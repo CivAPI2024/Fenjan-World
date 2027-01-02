@@ -518,6 +518,32 @@ function priceBand(i){
 }
 const BAND_LABEL={under25:"Under €25", "25to75":"€25–€75", over75:"Over €75"};
 
+var LUX_HOUSES=["Dior","Hermès","Baccarat","Christofle","Saint-Louis","Haviland","Raynaud","Gien","Fornasetti","Mariage Frères","TWG Tea"];
+var LUX_SHELF=["/cups/mariage-freres-lucky-porcelain-cup-pink/",
+  "/cups/twg-tea-tea-for-two-teacup-and-saucer-in-yellow/",
+  "/cups/gien-tasse-and-soucoupe-a-dejeuner-jumbo-filet-bleu/",
+  "/cups/haviland-tasse-et-soucoupe-the-souffle-d-or/",
+  "/cups/fornasetti-sugar-bowl-solitario/",
+  "/cups/christofle-sucrier-en-metal-argente/",
+  "/cups/baccarat-coffret-a-cafe-harcourt/",
+  "/cups/saint-louis-theiere-charmante/"];
+
+function luxBand(){
+  var strip=document.querySelector("[data-lux-strip]");
+  var shelf=document.querySelector("[data-lux-shelf]");
+  if(!strip||!shelf) return;
+  var houses=LUX_HOUSES.filter(function(h){ return FW.brands && FW.brands.has(h); });
+  strip.innerHTML=houses.map(function(h){
+    var logo=FW.brandLogo && FW.brandLogo.get(h);
+    return '<a href="brand.html?b='+encodeURIComponent(h)+'">'+
+      (logo?'<img src="'+esc(logo)+'" alt="'+esc(h)+'" loading="lazy">':'<span>'+esc(h)+'</span>')+'</a>';
+  }).join("");
+  var byUrl={};
+  FW.items.forEach(function(i){ if(i.url) byUrl[i.url]=i; });
+  var picks=LUX_SHELF.map(function(u){ return byUrl[u]; }).filter(Boolean).slice(0,8);
+  shelf.innerHTML=picks.map(cardHTML).join("");
+}
+
 function ensureBrewersNav(){
   const HREF="category.html?c=brewers";
   document.querySelectorAll(".nav, .drawer nav").forEach(function(nav){
@@ -1152,6 +1178,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   const page=document.body.dataset.page;
   if(page==="home")pageHome();
   ensureBrewersNav();
+  if(document.querySelector("[data-lux]")){ FW.load().then(luxBand).catch(function(){}); }
   if(page==="category")pageCategory();
   if(page==="product")pageProduct();
   if(page==="brands")pageBrands();
