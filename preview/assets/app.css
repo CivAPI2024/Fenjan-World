@@ -409,3 +409,11 @@ td .sellerlink svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-w
 .signup-done p{color:var(--mute);font-size:15px;line-height:1.6;max-width:48ch;margin-bottom:22px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 @media (max-width:560px){.signup-card{padding:28px 22px 26px;margin:26px 0 50px}.signup-card h1{font-size:29px}}
+/* ---------- gifts ---------- */
+.shelf{padding:38px 0 10px;border-top:1px solid var(--line)}
+.shelf:first-child{border-top:0}
+.shelf-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:22px}
+.shelf-head h2{font-size:30px;line-height:1.1;margin:8px 0 8px}
+.shelf-head p{color:var(--mute);font-size:14px;line-height:1.55;max-width:52ch}
+.shelf-head .more{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--terra);white-space:nowrap;padding-bottom:3px;border-bottom:1px solid currentColor}
+@media (max-width:700px){.shelf-head{flex-direction:column;align-items:flex-start;gap:10px}.shelf-head h2{font-size:24px}}
