@@ -140,8 +140,19 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
     s = pid
     url = "%s%s/%s/" % (SITE, sec, s)
     title = "%s — %s — Fenjan World" % (name, brand) if brand else "%s — Fenjan World" % name
-    meta = desc[:155] if desc else "%s%s, with the price, the seller and where to buy it." % (
-        (brand + " ") if brand else "", name)
+    _p = num(price)
+    _money = ("%s %s" % (price.strip(), cur.strip())).strip() if price else ""
+    if _p is not None and cur.strip().upper() == "EUR":
+        _money = "\u20ac%.2f" % _p
+    _where = (" at %s" % seller.strip()) if seller.strip() else ""
+    if desc:
+        meta = desc[:155]
+    elif _money:
+        meta = "%s%s, %s%s. Checked price, seller link and stock on Fenjan World." % (
+            (brand + " ") if brand else "", name, _money, _where)
+    else:
+        meta = "%s%s%s, with the seller link and where to buy it." % (
+            (brand + " ") if brand else "", name, _where)
 
     offers = ""
     amount = num(price)
@@ -216,6 +227,12 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
 <meta property="og:description" content="%(meta)s">
 <meta property="og:type" content="product">
 <meta property="og:url" content="%(url)s">
+<meta property="og:image" content="https://fenjan.world/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fenjan World">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://fenjan.world/og-image.png">
 %(icons)s<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -282,7 +299,6 @@ def main():
     seen = {}
     keep = set()
     urls = []
-    catalog = []
     written = unchanged = 0
     rates_base, rates_map = load_rates(root)
     by_brand = {}
@@ -310,15 +326,6 @@ def main():
             open(path, "w", encoding="utf-8").write(page)
             written += 1
         urls.append("%s%s/%s/" % (SITE, sec, pid))
-        catalog.append({
-            "n": name, "b": brand, "c": (row.get("Category") or "").strip(),
-            "s": (row.get("Subcategory") or "").strip(), "i": (row.get("Image URL") or "").strip(),
-            "l": (row.get("Seller Link") or "").strip(), "u": (row.get("Original Website URL") or "").strip(),
-            "sn": (row.get("Seller Name") or "").strip(), "p": (row.get("Seller Price") or "").strip(),
-            "pc": (row.get("Currency") or "").strip(), "st": (row.get("Stock Status") or "").strip(),
-            "ch": (row.get("Date Checked") or "").strip(), "br": (row.get("Brew Compatibility") or "").strip(),
-            "bl": (row.get("Brand Logo") or "").strip(),
-        })
         keep.add(sec + "/" + pid)
     pruned = 0
     for sec in SECTIONS:
@@ -386,13 +393,6 @@ def main():
     with open(os.path.join(root, "product-map.json"), "w", encoding="utf-8") as f:
         json.dump(pmap, f, separators=(",", ":"), sort_keys=True)
     print("product-map.json: %d entries" % len(pmap))
-
-    # The catalogue the site itself reads: one static file, no Google in the path.
-    cat_path = os.path.join(root, "products.json")
-    payload = {"v": 1, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "rows": catalog}
-    with open(cat_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-    print("products.json: %d rows, %d KB" % (len(catalog), os.path.getsize(cat_path) // 1024))
 
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
