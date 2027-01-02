@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Generate one static page per published product from the published sheet.
+
+    python3 tools/gen_products.py /path/to/repo [--limit N]
+
+Writes <section>/<slug>/index.html for every published row, where section is
+coffee | tea | machines | cups (the same mapping the sitemap uses) and slug is
+the same slug the site builds for product.html?id=<slug>. Also rewrites
+sitemap-products.xml to point at the static pages.
+
+Standard library only. Idempotent: a page whose bytes have not changed is not
+rewritten, so the Action only commits real changes.
+"""
+import csv, html, io, json, os, re, sys, unicodedata, urllib.request
+from datetime import datetime, timezone
+
+CSV_URL = ("https://docs.google.com/spreadsheets/d/e/"
+           "2PACX-1vQBgluOmVFwE7Qlfn6FsM8Ztusuifr41fRccscoH0CFmyDtU899A--DfH8SiNsStsA-fC2Mss-QEiwV/pub?output=csv")
+SITE = "https://fenjan.world/"
+UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website-id="abb61679-c801-4df5-96e0-13abff2b6723"></script>'
+ICONS = ('<link rel="icon" href="/favicon.ico" sizes="32x32">\n'
+         '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
+         '<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
+         '<link rel="manifest" href="/site.webmanifest">\n')
+SECTION_OF = {"coffee": "coffee", "tea": "tea", "matcha": "tea", "machines": "machines",
+              "brewers": "machines", "brewing gear": "machines", "drinkware": "cups",
+              "accessories": "cups", "syrups & flavors": "coffee"}
+SECTION_LABEL = {"coffee": "Coffee", "tea": "Tea & matcha", "machines": "Machines", "cups": "Cups & tools"}
+HIDDEN = re.compile(r"^(no|n|false|0|draft|hide|hidden)$", re.I)
+SECTIONS = ["coffee", "tea", "machines", "cups"]
+
+
+def slug(s):
+    s = (s or "").lower()
+    s = unicodedata.normalize("NFD", s)
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def e(v):
+    return html.escape(v or "", quote=True)
+
+
+def money(price, cur):
+    price = (price or "").strip()
+    if not price:
+        return ""
+    return ("%s %s" % (price, cur)).strip()
+
+
+def num(v):
+    try:
+        return round(float(re.sub(r"[^0-9.]", "", v or "")), 2)
+    except Exception:
+        return None
+
+
+def load_rows():
+    with urllib.request.urlopen(CSV_URL, timeout=60) as r:
+        text = r.read().decode("utf-8", "replace")
+    rows = []
+    for row in csv.DictReader(io.StringIO(text)):
+        name = (row.get("Item Name") or "").strip()
+        pub = (row.get("Published") or "").strip()
+        if not name or HIDDEN.match(pub):
+            continue
+        rows.append(row)
+    return rows
+
+
+def build(row, all_by_slug, by_brand=None, by_sub=None):
+    name = (row.get("Item Name") or "").strip()
+    brand = (row.get("Brand") or "").strip()
+    cat = (row.get("Category") or "").strip()
+    sub = (row.get("Subcategory") or "").strip()
+    desc = (row.get("Suitable Description") or "").strip()
+    img = (row.get("Image URL") or "").strip()
+    seller = (row.get("Seller Name") or "").strip()
+    link = (row.get("Seller Link") or row.get("Original Website URL") or "").strip()
+    price = (row.get("Seller Price") or "").strip()
+    cur = (row.get("Currency") or "").strip()
+    ref = (row.get("Reference Price") or "").strip()
+    stock = (row.get("Stock Status") or "").strip()
+    checked = (row.get("Date Checked") or "").strip()
+    sec = SECTION_OF.get(cat.lower(), "coffee")
+    s = slug(name)
+    url = "%s%s/%s/" % (SITE, sec, s)
+    title = "%s — %s — Fenjan World" % (name, brand) if brand else "%s — Fenjan World" % name
+    meta = desc[:155] if desc else "%s%s, with the price, the seller and where to buy it." % (
+        (brand + " ") if brand else "", name)
+
+    offers = ""
+    amount = num(price)
+    availability = ""
+    sl = stock.lower()
+    if re.search(r"out of stock|sold out|unavailable|no longer", sl):
+        availability = "https://schema.org/OutOfStock"
+    elif re.search(r"^in stock|in-stock|available", sl):
+        availability = "https://schema.org/InStock"
+    if amount is not None and cur:
+        offers = ('"offers": {"@type": "Offer", "price": "%s", "priceCurrency": "%s", %s"url": "%s"%s}, ') % (
+            ("%.2f" % amount), e(cur.upper()[:3]),
+            ('"availability": "%s", ' % availability) if availability else "",
+            e(link or url),
+            ((', "seller": {"@type": "Organization", "name": "%s"}' % e(seller)) if seller else ""))
+    ld = ('{"@context": "https://schema.org", "@type": "Product", "name": "%s", "sku": "%s", '
+          '"brand": {"@type": "Brand", "name": "%s"}, "url": "%s", %s'
+          '"description": "%s"%s}') % (
+        e(name), e(s), e(brand or "Fenjan"), url, offers, e(desc),
+        (', "image": ["%s"]' % e(img)) if img else "")
+    crumbs = ('{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":['
+              '{"@type":"ListItem","position":1,"name":"Home","item":"%s"},'
+              '{"@type":"ListItem","position":2,"name":"%s","item":"%scategory.html?c=%s"},'
+              '{"@type":"ListItem","position":3,"name":"%s","item":"%s"}]}') % (
+        SITE, e(SECTION_LABEL[sec]), SITE, sec, e(name), url)
+
+    related = []
+    for r in (by_brand.get(brand.lower(), []) if brand else []):
+        if r is not row and len(related) < 4:
+            related.append(r)
+    for r in (by_sub.get(sub.lower(), []) if sub else []):
+        if r is not row and len(related) < 4 and r not in related:
+            related.append(r)
+    rel_html = "".join(
+        '<a class="card" href="/%s/%s/"><div class="media">%s</div><div class="body">'
+        '<span class="brand">%s</span><h3>%s</h3></div></a>' % (
+            SECTION_OF.get((r.get("Category") or "").lower(), "coffee"), slug(r.get("Item Name")),
+            ('<img src="%s" alt="%s" loading="lazy">' % (e((r.get("Image URL") or "").strip()), e(r.get("Item Name"))))
+            if (r.get("Image URL") or "").strip() else '<span class="ph">%s</span>' % e((r.get("Brand") or "").strip()),
+            e((r.get("Brand") or "").strip()), e((r.get("Item Name") or "").strip()))
+        for r in related)
+
+    price_line = money(price, cur) if (amount is not None and cur) else "Price at the seller"
+    price_alt = " ".join(x for x in [("Checked %s" % e(checked)) if checked else "",
+                                      ("at %s" % e(seller)) if seller else ""] if x)
+    stock_badge = ""
+    if availability == "https://schema.org/OutOfStock":
+        stock_badge = '<span class="flag">Out of stock at the seller</span>'
+    elif availability == "https://schema.org/InStock":
+        stock_badge = '<span class="flag flag--soft">In stock at the seller</span>'
+    buy = ('<a class="btn btn--solid" href="%s" rel="nofollow noopener" target="_blank">Go to %s</a>' % (
+        e(link), e(seller or "the seller"))) if link else '<span class="muted">No seller link recorded yet.</span>'
+    checked_line = ('<p class="fine">Price checked %s. Confirm with the seller before buying.</p>' % e(checked)) if checked else '<p class="fine">Confirm the price with the seller before buying.</p>'
+
+    return """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%(title)s</title>
+<meta name="description" content="%(meta)s">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="%(url)s">
+<meta property="og:title" content="%(title)s">
+<meta property="og:description" content="%(meta)s">
+<meta property="og:type" content="product">
+<meta property="og:url" content="%(url)s">
+%(icons)s<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/app.css">
+%(umami)s<script type="application/ld+json">%(ld)s</script>
+<script type="application/ld+json">%(crumbs)s</script>
+</head>
+<body data-page="product">
+<a class="skip" href="#main">Skip to content</a>
+<header class="hdr"><div class="wrap hdr-in">
+  <a class="brand" href="/">Fenjan <span>World</span></a>
+  <nav class="nav" aria-label="Sections"><a href="/category.html?c=coffee">Coffee</a><a href="/category.html?c=tea">Tea &amp; matcha</a><a href="/category.html?c=machines">Machines</a><a href="/category.html?c=cups">Cups &amp; tools</a><a href="/guides.html">Guides</a></nav>
+</div></header>
+<main id="main">
+<section class="pdp-wrap"><div class="wrap">
+  <nav class="crumbs"><a href="/">Home</a><span>/</span><a href="/category.html?c=%(sec)s">%(seclabel)s</a><span>/</span><span>%(name)s</span></nav>
+  <div class="pdp">
+    <div class="gallery"><div class="main">%(image)s</div></div>
+    <div class="pinfo">
+      %(brandline)s
+      <h1>%(name)s</h1>
+      <div class="price">%(price_line)s</div>
+      <div class="price-alt price-alt--lg">%(price_alt)s</div>
+      %(stock_badge)s
+      <p class="pdp-actions">%(buy)s</p>
+      %(checked_line)s
+      <p class="fine">Fenjan World does not sell or ship anything. You buy from the seller, under their terms.</p>
+    </div>
+  </div>
+  <div class="pdp-more">
+    <h2>About this item</h2>
+    <p class="desc">%(desc)s</p>
+    <h2>Details</h2>
+    <dl class="details"><dt>Brand</dt><dd>%(brand)s</dd><dt>Category</dt><dd>%(cat)s%(subs)s</dd><dt>Seller</dt><dd>%(seller)s</dd></dl>
+  </div>
+  %(related)s
+</div></section>
+</main>
+<footer><div class="wrap f-bot">
+  <span>Fenjan World is part of Ceratonia Siliqua Group EOOD, UIC 204337419, Sofia, Bulgaria. <a href="/legal.html">Legal notice and privacy</a>.</span>
+  <span>Prices are a snapshot; confirm with the seller.</span>
+</div></footer>
+</body>
+</html>
+""" % dict(title=e(title), meta=e(meta), url=url, icons=ICONS, umami=UMAMI, ld=ld, crumbs=crumbs,
+           sec=sec, seclabel=e(SECTION_LABEL[sec]), name=e(name), brand=e(brand), desc=e(desc),
+           brandline=('<a class="brandline" href="/brands.html">%s</a>' % e(brand)) if brand else '<span class="brandline">Fenjan</span>',
+           cat=e(cat or SECTION_LABEL[sec]), subs=(', ' + e(sub)) if sub else '', seller=e(seller or 'not recorded'),
+           image=('<img src="%s" alt="%s" width="900" height="900" loading="eager" decoding="async">' % (e(img), e(name))) if img else '<span class="ph">%s</span>' % e(brand or name),
+           price_line=e(price_line), price_alt=e(price_alt), stock_badge=stock_badge, buy=buy, checked_line=checked_line,
+           related=('<div class="pdp-more"><h2>More like this</h2><div class="grid">%s</div></div>' % rel_html) if rel_html else "")
+
+
+def main():
+    root = sys.argv[1] if len(sys.argv) > 1 else "."
+    limit = None
+    if "--limit" in sys.argv:
+        limit = int(sys.argv[sys.argv.index("--limit") + 1])
+    rows = load_rows()
+    if limit:
+        rows = rows[:limit]
+    seen = {}
+    urls = []
+    written = unchanged = 0
+    by_brand = {}
+    by_sub = {}
+    for row in rows:
+        by_brand.setdefault((row.get("Brand") or "").strip().lower(), []).append(row)
+        by_sub.setdefault((row.get("Subcategory") or "").strip().lower(), []).append(row)
+    for row in rows:
+        sec = SECTION_OF.get((row.get("Category") or "").strip().lower(), "coffee")
+        base = slug(row.get("Item Name"))
+        if not base:
+            continue
+        key = sec + "/" + base
+        n = seen.get(key, 0)
+        seen[key] = n + 1
+        if n:
+            row = dict(row)
+            row["Item Name"] = row.get("Item Name") + " %d" % (n + 1)
+        page = build(row, rows, by_brand, by_sub)
+        s = slug(row.get("Item Name"))
+        path = os.path.join(root, sec, s, "index.html")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if os.path.exists(path) and open(path, encoding="utf-8").read() == page:
+            unchanged += 1
+        else:
+            open(path, "w", encoding="utf-8").write(page)
+            written += 1
+        urls.append("%s%s/%s/" % (SITE, sec, s))
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for u in urls:
+        sm.append("  <url><loc>%s</loc><lastmod>%s</lastmod><changefreq>weekly</changefreq></url>" % (u, today))
+    sm.append("</urlset>")
+    open(os.path.join(root, "sitemap-products.xml"), "w", encoding="utf-8").write("\n".join(sm) + "\n")
+    print("products: %d pages (%d written, %d unchanged), %d sitemap urls" % (len(urls), written, unchanged, len(urls)))
+
+
+if __name__ == "__main__":
+    main()
