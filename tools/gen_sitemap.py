@@ -109,7 +109,7 @@ def main(outdir="."):
         pid = slug(i["brand"] + "-" + i["name"])
         if not pid:
             continue
-        product_urls.append((SITE + "product.html?id=" + pid, i["checked"] or today, "weekly", "0.6"))
+        product_urls.append((SITE + SECTION_OF.get((i["cat"] or "").lower(), "coffee") + "/" + pid + "/", i["checked"] or today, "weekly", "0.6"))
 
     files = {
         "sitemap-pages.xml": urlset(pages),
@@ -135,3 +135,4 @@ def main(outdir="."):
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else ".")
+
