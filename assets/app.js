@@ -552,11 +552,14 @@ async function pageCategory(){
       <h2>Filters <button class="clear" type="button" data-clear="1">Clear all</button></h2>
       <div class="fgroup">
         <h3>Type</h3>
-        ${types.map(([t,n])=>`<label class="fopt"><input type="checkbox" data-f="type" value="${esc(t)}" ${s.types.includes(t)?"checked":""}><span>${esc(t)}</span><span class="n">${n}</span></label>`).join("")}
+        <div class="flist" data-typelist>${types.slice(0,12).map(([t,n])=>`<label class="fopt"><input type="checkbox" data-f="type" value="${esc(t)}" ${s.types.includes(t)?"checked":""}><span>${esc(t)}</span><span class="n">${n}</span></label>`).join("")}</div>
+        ${types.length>12?`<button class="fmore" type="button" data-typeall>Show all ${types.length} types</button>`:""}
       </div>
       <div class="fgroup">
-        <h3>Brand</h3>
-        ${brands.slice(0,14).map(([b,n])=>`<label class="fopt"><input type="checkbox" data-f="brand" value="${esc(b)}" ${s.brands.includes(b)?"checked":""}><span>${esc(b)}</span><span class="n">${n}</span></label>`).join("")}
+        <h3>Brand <span class="fcount">${brands.length}</span></h3>
+        <input class="fsearch" type="search" data-brand-q placeholder="Find a brand" aria-label="Find a brand" autocomplete="off">
+        <div class="flist" data-brandlist></div>
+        <button class="fmore" type="button" data-brandall hidden></button>
       </div>
       ${hasPrice?`<div class="fgroup"><h3>Price</h3>
         ${[["under25","Under $25"],["25to75","$25–$75"],["over75","Over $75"]].map(([k,l])=>
@@ -565,7 +568,37 @@ async function pageCategory(){
       ${originCount?`<div class="fgroup"><h3>Origin</h3></div>`:""}
       ${shipsCount?`<div class="fgroup"><h3>Ships to</h3></div>`:""}
       <div class="fgroup apply"><button class="btn btn--solid" type="button" data-apply>Show products</button></div>`;
-    facets.querySelectorAll("[data-f]").forEach(el=>el.addEventListener("change",()=>{
+    const bq=facets.querySelector("[data-brand-q]");
+    const blist=facets.querySelector("[data-brandlist]");
+    const ball=facets.querySelector("[data-brandall]");
+    let showAllBrands=false;
+    function drawBrands(){
+      if(!blist)return;
+      const q=(bq&&bq.value||"").trim().toLowerCase();
+      const pool=brands.filter(([b])=>s.brands.includes(b)||!q||b.toLowerCase().includes(q));
+      const capped=q?pool.slice(0,40):(showAllBrands?pool:pool.slice(0,14));
+      blist.innerHTML=capped.length
+        ? capped.map(([b,n])=>`<label class="fopt"><input type="checkbox" data-f="brand" value="${esc(b)}" ${s.brands.includes(b)?"checked":""}><span>${esc(b)}</span><span class="n">${n}</span></label>`).join("")
+        : `<div class="fempty">No brand matches that.</div>`;
+      if(ball){
+        ball.hidden=!!q||pool.length<=14;
+        ball.textContent=showAllBrands?"Show fewer":`Show all ${pool.length} brands`;
+      }
+    }
+    drawBrands();
+    if(bq)bq.addEventListener("input",drawBrands);
+    if(ball)ball.addEventListener("click",()=>{showAllBrands=!showAllBrands;drawBrands();});
+    const tall=facets.querySelector("[data-typeall]");
+    if(tall)tall.addEventListener("click",()=>{
+      const tl=facets.querySelector("[data-typelist]");
+      if(!tl)return;
+      const open=tl.dataset.all==="1";
+      tl.dataset.all=open?"0":"1";
+      tl.innerHTML=(open?types.slice(0,12):types).map(([t,n])=>`<label class="fopt"><input type="checkbox" data-f="type" value="${esc(t)}" ${s.types.includes(t)?"checked":""}><span>${esc(t)}</span><span class="n">${n}</span></label>`).join("");
+      tall.textContent=open?`Show all ${types.length} types`:"Show fewer";
+    });
+    facets.addEventListener("change",e=>{
+      const el=e.target.closest("[data-f]"); if(!el)return;
       const k=el.dataset.f,v=el.value;
       if(k==="type"||k==="brand"){
         const arr=k==="type"?s.types:s.brands;
@@ -574,7 +607,8 @@ async function pageCategory(){
       }
       if(k==="price")s.price=el.checked?v:"";
       s.shown=PAGE_SIZE;writeState(s,true);apply();
-    }));
+      if(k==="brand")drawBrands();
+    });
     const ap=facets.querySelector("[data-apply]");
     if(ap)ap.addEventListener("click",()=>{facets.dataset.open="0";});
     const cl=facets.querySelector("[data-clear]");
