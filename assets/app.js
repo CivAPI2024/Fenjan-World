@@ -790,10 +790,10 @@ async function seo(){
     if(!i)return;
     setMeta({title:i.name+" — "+i.brand+" — Fenjan World",
       desc:(i.desc||(i.name+" by "+i.brand+".")).slice(0,158),
-      canonical:SITE+"product.html?id="+encodeURIComponent(i.id)});
+      canonical:SITE+i.sec+"/"+i.id+"/"});
     setLd("ld-product",productLd(i));
     setLd("ld-crumb",crumbs([{name:"Home",url:SITE},{name:SECTIONS[i.sec].label,url:SITE+"category.html?c="+i.sec},
-      {name:i.name,url:SITE+"product.html?id="+encodeURIComponent(i.id)}]));
+      {name:i.name,url:SITE+i.sec+"/"+i.id+"/"}]));
   }
   if(page==="category"){
     const sec=p.get("c")||"";
@@ -1115,3 +1115,4 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(page==="signup")initSignup();
   if(page==="gifts")pageGifts();
 });
+
