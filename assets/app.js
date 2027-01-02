@@ -288,6 +288,11 @@ function priceBlock(i){
   return `<span class="price">${eurText(i.eur)}</span>`;
 }
 
+function countLabel(n){
+  // The catalogue moves every day; a rounded count stays true, an exact one goes stale.
+  return n>=1000 ? (Math.floor(n/1000)*1000).toLocaleString("en-US")+"+" : String(n);
+}
+
 function cardHTML(i){
   const saved=isSaved(i.id);
   const priceLine=priceBlock(i);
@@ -448,7 +453,7 @@ async function pageHome(){
   if(tiles){
     tiles.innerHTML=["coffee","tea","machines","cups"].map(k=>{
       const n=FW.items.filter(i=>i.sec===k).length;
-      return `<a class="tile" href="category.html?c=${k}">${glyph(k)}<div><b>${SECTIONS[k].label}</b><span>${n} products</span></div></a>`;
+      return `<a class="tile" href="category.html?c=${k}">${glyph(k)}<div><b>${SECTIONS[k].label}</b><span>${countLabel(n)} products</span></div></a>`;
     }).join("");
   }
   if(grid){
@@ -632,7 +637,7 @@ async function pageCategory(){
 
     if(countEl){
       const skipped=(s.price&&!s.q)?base.filter(i=>i.eur==null).length:0;
-      countEl.innerHTML=`<b>${rows.length}</b> ${rows.length===1?"product":"products"}`
+      countEl.innerHTML=`<b>${countLabel(rows.length)}</b> ${rows.length===1?"product":"products"}`
         +(skipped?`<span class="countnote">${skipped} with no comparable price left out</span>`:"");
     }
     if(grid){
@@ -1035,7 +1040,7 @@ async function pageBrand(){
   if(hero)hero.innerHTML=`
     <div class="logo">${logo?`<img src="${logo.icon}" alt="${esc(name)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))">`:`<span>${esc(name)}</span>`}</div>
     <div>
-      <span class="eyebrow">${items.length} ${items.length===1?"product":"products"}</span>
+      <span class="eyebrow">${countLabel(items.length)} ${items.length===1?"product":"products"}</span>
       <h1>${esc(name)}</h1>
       <p>Everything we list from ${esc(name)}, in ${secs.join(" and ")}. Prices and links come from the seller.</p>
     </div>`;
