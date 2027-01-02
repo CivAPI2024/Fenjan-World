@@ -1,9 +1,10 @@
 name: Product pages
 
 # One static page per published product, generated from the published sheet.
-# Runs by hand from the Actions tab until the pages are live and verified, then
-# it joins the sitemap job on a daily schedule.
+# Runs every morning before the sitemap job, and on demand from the Actions tab.
 on:
+  schedule:
+    - cron: "5 4 * * *"      # 04:05 UTC, before the 04:17 sitemap refresh
   workflow_dispatch:
 
 permissions:
