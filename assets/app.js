@@ -126,6 +126,13 @@ function fromJson(r){
   };
 }
 
+function subLabel(sub, cat){
+  /* a row whose subcategory repeats its own section reads badly as a heading */
+  if(!sub) return "";
+  if(sub.toLowerCase()===cat.toLowerCase()) return "Other " + cat.toLowerCase();
+  return sub;
+}
+
 function toItem(r){
   const col=k=>(r[k]||"").trim();
   const name=(r["Item Name"]||"").trim();
@@ -151,7 +158,7 @@ function toItem(r){
   return {
     id:slug(brand+"-"+name),
     name, brand, cat,
-    sub:(r["Subcategory"]||"").trim(),
+    sub:subLabel((r["Subcategory"]||"").trim(), (r["Category"]||"").trim()),
     desc:(r["Suitable Description"]||"").trim(),
     img:(r["Image URL"]||"").trim(),
     brandLogo:(r["Brand Logo"]||"").trim(),
