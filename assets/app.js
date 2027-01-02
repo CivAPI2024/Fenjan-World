@@ -518,7 +518,7 @@ function priceBand(i){
 }
 const BAND_LABEL={under25:"Under €25", "25to75":"€25–€75", over75:"Over €75"};
 
-var LUX_HOUSES=["Dior","Hermès","Baccarat","Christofle","Saint-Louis","Haviland","Raynaud","Gien","Fornasetti","Mariage Frères","TWG Tea"];
+var LUX_HOUSES=["Dior","Hermes","Louis Vuitton","Versace Home","Gucci Decor","Dolce & Gabbana Casa","Missoni Home","Ralph Lauren Home","Roberto Cavalli Home","Armani/Casa","Fendi Casa","Etro Home","Baccarat","Christofle","Saint-Louis","Haviland","Raynaud","Gien","Fornasetti","Mariage Frères","TWG Tea"];
 var LUX_SHELF=["/cups/mariage-freres-lucky-porcelain-cup-pink/",
   "/cups/twg-tea-tea-for-two-teacup-and-saucer-in-yellow/",
   "/cups/gien-tasse-and-soucoupe-a-dejeuner-jumbo-filet-bleu/",
