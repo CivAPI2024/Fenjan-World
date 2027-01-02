@@ -261,7 +261,7 @@ function cardHTML(i){
     : ph;
   return `<article class="card">
   <a class="hit" href="/${i.sec}/${i.id}/" aria-label="${esc(i.name)}${i.brand?" by "+esc(i.brand):""}"></a>
-  <div class="media">${img}${i.out?'<span class="flag">Out of stock</span>':(!i.link?'<span class="flag flag--soft">No seller link</span>':"")}
+  <div class="media">${img}${i.out?'<span class="flag flag--mute">Sold out</span>':(!i.link?'<span class="flag flag--soft">No seller link</span>':"")}
     <button class="save" type="button" data-save="${esc(i.id)}" aria-pressed="${saved}" aria-label="Save ${esc(i.name)}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-7-9.3A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.7C19 15.65 12 20 12 20z"/></svg>
     </button>
