@@ -102,6 +102,10 @@ def main(outdir="."):
               (SITE + "quiz.html", today, "monthly", "0.5"),
               (SITE + "signup.html", today, "monthly", "0.5"),
               (SITE + "legal.html", today, "yearly", "0.2")]
+    pages += [(SITE + "guides/" + g + "/", today, "monthly", "0.7") for g in
+              ("grind-size", "espresso-machine", "matcha", "coffee-in-beirut",
+               "coffee-gifts", "espresso-cup", "istanbul")]
+    pages += [(SITE + "about/", today, "monthly", "0.5")]
     brands = sorted({i["brand"] for i in items if i["brand"]})
     brand_urls = [(SITE + "brand.html?b=" + urllib.request.quote(b), today, "weekly", "0.5") for b in brands]
     product_urls = []
@@ -135,4 +139,3 @@ def main(outdir="."):
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else ".")
-
