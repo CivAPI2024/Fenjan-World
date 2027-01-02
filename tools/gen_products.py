@@ -48,6 +48,13 @@ def money(price, cur):
     return ("%s %s" % (price, cur)).strip()
 
 
+def row_slug(r):
+    """The page id for a catalogue row: brand and name, exactly as the page is written."""
+    brand = (r.get("Brand") or "").strip()
+    name = (r.get("Item Name") or "").strip()
+    return slug((brand + "-" + name) if brand else name)
+
+
 def num(v):
     try:
         return round(float(re.sub(r"[^0-9.]", "", v or "")), 2)
@@ -152,7 +159,7 @@ def build(row, pid, by_brand=None, by_sub=None, rates_base="EUR", rates=None):
     rel_html = "".join(
         '<a class="card" href="/%s/%s/"><div class="media">%s</div><div class="body">'
         '<span class="brand">%s</span><h3>%s</h3></div></a>' % (
-            SECTION_OF.get((r.get("Category") or "").lower(), "coffee"), slug(r.get("Item Name")),
+            SECTION_OF.get((r.get("Category") or "").lower(), "coffee"), row_slug(r),
             ('<img src="%s" alt="%s" loading="lazy">' % (e((r.get("Image URL") or "").strip()), e(r.get("Item Name"))))
             if (r.get("Image URL") or "").strip() else '<span class="ph">%s</span>' % e((r.get("Brand") or "").strip()),
             e((r.get("Brand") or "").strip()), e((r.get("Item Name") or "").strip()))
@@ -263,7 +270,7 @@ def main():
         sec = SECTION_OF.get((row.get("Category") or "").strip().lower(), "coffee")
         name = (row.get("Item Name") or "").strip()
         brand = (row.get("Brand") or "").strip()
-        base = slug((brand + "-" + name) if brand else name)
+        base = row_slug(row)
         if not base:
             continue
         key = sec + "/" + base
