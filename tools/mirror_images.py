@@ -16,6 +16,7 @@ import re
 import sys
 import unicodedata
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse, quote
 
 try:
@@ -77,6 +78,7 @@ def main():
     made = skipped = failed = 0
     fails = {}
     seen = {}
+    todo = []
     for row in rows:
         raw = (row.get("i") or "").strip()
         if not raw or OURS in raw:
@@ -93,6 +95,11 @@ def main():
         n = seen.get(base, 0)
         seen[base] = n + 1
         fname = base + ("" if not n else "-%d" % (n + 1)) + ".jpg"
+        todo.append((k, fname, host))
+    print("to mirror: %d (already had %d)" % (len(todo), skipped))
+
+    def work(item):
+        k, fname, host = item
         try:
             data, ctype = fetch(k)
             if "image" not in ctype.lower():
@@ -112,12 +119,19 @@ def main():
                 im = im.convert("RGB")
             im.thumbnail((600, 600), Image.LANCZOS)
             im.save(os.path.join(outdir, fname), "JPEG", quality=82, optimize=True, progressive=True)
-            mapping[k] = "/images/products/" + fname
-            made += 1
+            return (k, fname, host, None)
         except Exception as exc:
-            failed += 1
-            fails[host] = fails.get(host, 0) + 1
-            print("failed %s (%s)" % (k, exc))
+            return (k, fname, host, str(exc))
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        for k, fname, host, err in pool.map(work, todo):
+            if err:
+                failed += 1
+                fails[host] = fails.get(host, 0) + 1
+                print("failed %s (%s)" % (k, err))
+            else:
+                mapping[k] = "/images/products/" + fname
+                made += 1
     with open(map_path, "w", encoding="utf-8") as f:
         json.dump(mapping, f, ensure_ascii=False, indent=0, sort_keys=True)
     print("mirrored %d new, %d already had one, %d failed, map now %d" % (made, skipped, failed, len(mapping)))
